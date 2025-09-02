@@ -7,6 +7,10 @@
 </h1>
 
 <p align="center">
+  <strong><a href="https://awwsalah.github.io/Data_structure/">Live Demo</a></strong>
+</p>
+
+<p align="center">
   From foundational arrays to complex trees and hash tables, this course provides an interactive, hands-on approach to mastering the core concepts of computer science. Built with HTML, CSS, and JavaScript, each chapter is a self-contained, interactive presentation designed to make learning intuitive and engaging.
 </p>
 
@@ -36,7 +40,7 @@ This course is divided into five interactive chapters, each building upon the la
 
 ## 🚀 How to Use
 
-1.  **Start at the [Home Page](index.html):** Open the `index.html` file in your browser to see the main course overview.
+1.  **Start at the [Home Page](https://awwsalah.github.io/Data_structure/):** Open the `index.html` file in your browser to see the main course overview.
 2.  **Select a Chapter:** Click on any chapter to begin the interactive presentation.
 3.  **Navigate Slides:** Use the `Next` and `Previous` buttons or the `Left` and `Right` arrow keys to move through the slides.
 4.  **Interact with Demos:** Engage with the interactive visualizations to build a deeper understanding of the concepts.
