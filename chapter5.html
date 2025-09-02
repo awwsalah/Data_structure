@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 5: Hash Tables – The Ultimate Index</title>
+    <link rel="shortcut icon" href="images/favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            color: #F9FAFB;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide {
+            display: none;
+            width: 90vw;
+            height: 80vh;
+            max-width: 1200px;
+            max-height: 700px;
+            background-color: #1F2937;
+            border-radius: 2rem;
+            padding: 3rem 4rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            border: 1px solid #374151;
+            flex-direction: column;
+            justify-content: center;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .slide.active { display: flex; opacity: 1; transform: scale(1); }
+
+        h1 { font-size: 3.75rem; font-weight: 800; color: #ffffff; line-height: 1.1; }
+        h2 { font-size: 2.25rem; font-weight: 700; color: #E5E7EB; margin-bottom: 1.5rem; border-left: 5px solid #6366F1; /* Indigo for this chapter */ padding-left: 1rem; }
+        h3 { font-size: 1.5rem; font-weight: 600; color: #9CA3AF; margin-top: 0.5rem; }
+        p, li { font-size: 1.125rem; color: #D1D5DB; line-height: 1.75; }
+        
+        ul { list-style-type: none; padding-left: 0; }
+        li { position: relative; padding-left: 2rem; margin-bottom: 0.75rem; }
+        li::before { content: '→'; position: absolute; left: 0; color: #6366F1; font-weight: bold; }
+        .big-o { font-family: monospace; background-color: #374151; color: #A5B4FC; padding: 0.1rem 0.5rem; border-radius: 0.25rem; font-weight: bold; }
+
+        .controls { margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; width: 90vw; max-width: 1200px; }
+        .nav-button { background-color: #374151; color: #F9FAFB; border: none; padding: 0.75rem 1.5rem; border-radius: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s; text-decoration: none; }
+        .nav-button:hover:not(:disabled) { background-color: #4B5563; }
+        .nav-button:disabled { background-color: #1F2937; color: #4B5563; cursor: not-allowed; }
+
+        .progress-bar { width: 50%; height: 8px; background-color: #374151; border-radius: 4px; overflow: hidden; }
+        .progress { width: 0; height: 100%; background-color: #6366F1; transition: width 0.3s ease-in-out; }
+
+        /* Hash Table Visualization */
+        .hash-viz-container { flex: 1; display: flex; flex-direction: column; justify-content: space-around; align-items: center; background: #11182755; border-radius: 1rem; padding: 1rem; min-height: 400px; position: relative; overflow: hidden; }
+        .action-buttons { position: absolute; top: 1rem; left: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; z-index: 10; align-items: center; }
+        .action-button { background-color: #4B5563; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; border: none; font-size: 0.9rem; }
+        .action-button:hover:not(:disabled) { background-color: #6B7280; }
+        .action-button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .action-input { background-color: #374151; border: 1px solid #4B5563; color: white; border-radius: 0.5rem; padding: 0.5rem; width: 120px; }
+        
+        #hash-process { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-bottom: 1.5rem; width: 100%; height: 60px;}
+        .hash-box, .key-box, .index-box { padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: bold; font-family: monospace; transition: all 0.3s ease; }
+        .key-box { background-color: #4F46E5; color: white; transform: scale(0); opacity: 0; }
+        .hash-box { border: 2px dashed #4B5563; }
+        .index-box { background-color: #818CF8; color: #1E1B4B; transform: scale(0); opacity: 0;}
+        
+        #hash-table-buckets, #playground-buckets { display: flex; gap: 0.5rem; width: 100%; justify-content: center; align-items: flex-start; min-height: 150px;}
+        .bucket { border: 2px solid #4B5563; border-radius: 0.5rem; min-width: 80px; text-align: center; transition: all 0.3s ease; padding-top: 2rem; position: relative; }
+        .bucket-index { position: absolute; top: 0.25rem; left: 0.25rem; font-size: 0.8rem; color: #6B7280; }
+        .bucket.highlight { border-color: #818CF8; background-color: #312E8155; }
+        .bucket.probe-highlight { border-color: #FBBF24; background-color: #78350F55; }
+        .bucket-item { background-color: #4F46E5; color: white; padding: 0.25rem 0.5rem; border-radius: 0.25rem; margin: 0.5rem auto; font-size: 0.8rem; display: block; max-width: 90%; word-break: break-all; transition: background-color 0.3s ease; }
+        .bucket-item.found { background-color: #10B981; }
+
+        .hash-status { position: absolute; bottom: 1rem; width: calc(100% - 2rem); text-align: center; color: #9CA3AF; background-color: rgba(0,0,0,0.2); padding: 0.5rem; border-radius: 0.5rem; font-size: 0.9rem; transition: opacity 0.3s ease; opacity: 0;}
+        .hash-status.visible { opacity: 1; }
+        
+        /* Playground styles */
+        .playground-container { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; gap: 1.5rem; }
+        .playground-input { font-size: 1.5rem; padding: 0.75rem; border-radius: 0.5rem; background-color: #374151; border: 1px solid #4B5563; color: white; text-align: center; }
+        .playground-output { font-family: monospace; font-size: 1.25rem; color: #E5E7EB; }
+        .playground-buckets-container { display: flex; gap: 0.5rem; margin-top: 1rem; }
+        .playground-bucket { width: 50px; height: 50px; border: 2px solid #4B5563; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; }
+        .playground-bucket.active { background-color: #4F46E5; border-color: #818CF8; transform: scale(1.1); }
+        
+        /* Title Animation */
+        .animated-item { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.6s ease-out forwards; }
+        h1.animated-item { animation-delay: 0.2s; }
+        h3.animated-item { animation-delay: 0.4s; }
+        p.animated-item { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+    <a href="index.html" class="nav-button" style="position: fixed; top: 20px; left: 20px; z-index: 99;">
+        ← Back to Home
+    </a>
+
+    <!-- Slide 1: Title -->
+    <div class="slide active" data-slide="1">
+        <h1 class="text-indigo-400 animated-item" style="font-size: 4.5rem;">Chapter 5: Hash Tables</h1>
+        <h3 class="mb-4 animated-item">The Ultimate Index</h3>
+        <p class="text-2xl mt-8 animated-item">Reaching the pinnacle of search performance by mapping keys directly to data locations, achieving near-instant lookups.</p>
+        <p class="mt-auto text-gray-400">Eng Nasser Salah | Alpha University</p>
+    </div>
+
+    <!-- Slide 2: The Need for Speed -->
+    <div class="slide" data-slide="2">
+        <h2>The Search Problem: Can We Do Better?</h2>
+        <p>So far, our best search times have been logarithmic. But what if we didn't have to search at all?</p>
+        <ul>
+            <li><strong>Unsorted Array:</strong> Linear Search is <span class="big-o">O(n)</span>. We must check every element in the worst case.</li>
+            <li><strong>Sorted Array:</strong> Binary Search is <span class="big-o">O(log n)</span>. Fast, but requires a sorted structure.</li>
+            <li><strong>Balanced BST:</strong> Search is <span class="big-o">O(log n)</span>. Powerful, but complex to keep balanced.</li>
+        </ul>
+        <p class="mt-8 text-2xl text-center text-indigo-300">The central question: Can we achieve an average search time of <span class="big-o">O(1)</span>—constant time?</p>
+    </div>
+
+    <!-- Slide 3: How Hash Tables Work -->
+    <div class="slide" data-slide="3">
+        <h2>The Core Idea: A "Magic" Function</h2>
+        <p>A Hash Table uses a special function called a <strong class="text-indigo-300">hash function</strong> to compute an index into an array of "buckets" or "slots".</p>
+        <div class="text-center my-auto">
+             
+            <p class="text-2xl font-mono p-4 rounded-lg bg-gray-800">
+                <span class="text-yellow-400">Key</span> 
+                <span class="text-gray-400">→ [ </span><span class="text-indigo-300">Hash Function</span><span class="text-gray-400"> ] → </span> 
+                <span class="text-green-400">Array Index</span>
+            </p>
+            <p class="mt-4">This allows us to know exactly where to find our data, without searching. It's like a librarian who knows the exact shelf number for any book title instantly.</p>
+        </div>
+    </div>
+
+    <!-- Slide 4: Hash Function Playground -->
+    <div class="slide" data-slide="4">
+        <h2>Hash Function Playground</h2>
+        <p>Type any key to see how our simple hash function converts it into an index. Notice how different keys can sometimes result in the same index (a collision!).</p>
+        <div class="playground-container my-auto">
+            <input type="text" id="playground-input" class="playground-input" placeholder="Type a key...">
+            <div class="playground-output">
+                <span id="char-sum">Char Sum: 0</span> &nbsp;&nbsp;%&nbsp;&nbsp; <span id="bucket-count-display">8</span> &nbsp;&nbsp;=&nbsp;&nbsp; <span id="final-index" class="text-green-400 font-bold">0</span>
+            </div>
+            <div id="playground-buckets" class="playground-buckets-container"></div>
+        </div>
+    </div>
+    
+    <!-- Slide 5: The Inevitable Problem: Collisions -->
+    <div class="slide" data-slide="5">
+        <h2>The Inevitable Problem: Collisions</h2>
+        <p>A perfect hash function would give every key a unique index. In reality, this is nearly impossible.</p>
+        <p>A <strong class="text-indigo-300">collision</strong> occurs when two or more different keys compute to the <strong class="text-red-400">same index</strong>.</p>
+        <div class="text-center my-auto">
+            <p class="text-2xl font-mono p-4 rounded-lg bg-gray-800">
+                <span class="text-yellow-400">"apple"</span> <span class="text-gray-400">→ [ Hash ] → </span> <span class="text-red-400">Index 4</span><br>
+                <span class="text-yellow-400">"melon"</span> <span class="text-gray-400">→ [ Hash ] → </span> <span class="text-red-400">Index 4</span>
+            </p>
+            <p class="mt-4">How do we store two different values in the same array slot? This is the most important challenge in hash table design.</p>
+        </div>
+    </div>
+
+    <!-- Slide 6: Solving Collisions with Chaining -->
+    <div class="slide" data-slide="6">
+        <h2>Solution 1: Separate Chaining</h2>
+        <p>The most common way to handle collisions is called <strong class="text-indigo-300">Separate Chaining</strong>.</p>
+        <p>Instead of storing the value directly in the array, each array slot (or bucket) points to a <strong class="text-green-400">linked list</strong>. All key-value pairs that hash to the same index are stored in that linked list.</p>
+        <ul>
+            <li><strong>To Insert:</strong> Hash the key to find the bucket. Add the new key-value pair to the end of the linked list.</li>
+            <li><strong>To Search:</strong> Hash the key to find the bucket. Perform a quick linear search on the (usually very short) linked list.</li>
+        </ul>
+    </div>
+
+    <!-- Slide 7: Interactive Separate Chaining -->
+    <div class="slide" data-slide="7">
+        <h2>Interactive: Separate Chaining</h2>
+        <div class="hash-viz-container">
+            <div class="action-buttons">
+                <input type="text" id="hash-key-input" class="action-input" placeholder="Key (e.g., apple)">
+                <input type="text" id="hash-value-input" class="action-input" placeholder="Value (e.g., fruit)">
+                <button id="hash-insert" class="action-button">Insert</button>
+                <button id="hash-search" class="action-button">Search</button>
+            </div>
+            <div id="hash-process">
+                <div id="key-box-viz" class="key-box"></div>
+                <div class="hash-box">Hash Function</div>
+                <div id="index-box-viz" class="index-box"></div>
+            </div>
+            <div id="hash-table-buckets" class="!min-h-[200px]"></div>
+            <div id="hash-status" class="hash-status">Enter a key and value, then click Insert.</div>
+        </div>
+    </div>
+    
+    <!-- SLIDE 8: Linear Probing -->
+    <div class="slide" data-slide="8">
+        <h2>Interactive: Linear Probing</h2>
+        <p>Another collision strategy is <strong class="text-indigo-300">Linear Probing</strong>. If a bucket is full, we simply check the next bucket, and the next, until we find an empty spot.</p>
+        <div class="hash-viz-container">
+            <div class="action-buttons justify-center">
+                <input type="text" id="lp-key-input" class="action-input" placeholder="Key (e.g., user12)">
+                <button id="lp-insert" class="action-button">Insert</button>
+                <button id="lp-search" class="action-button">Search</button>
+                <button id="lp-delete" class="action-button">Delete</button>
+            </div>
+            <div id="lp-hash-process" class="h-10"></div>
+            <div id="lp-buckets" class="flex-grow w-full flex items-center justify-center"></div>
+            <div id="lp-status" class="hash-status">Insert keys to see probing in action.</div>
+        </div>
+    </div>
+    
+    <!-- SLIDE 9: Rehashing -->
+    <div class="slide" data-slide="9">
+        <h2>Handling Growth: Rehashing</h2>
+        <p>When a hash table gets too full (its "load factor" is high), performance degrades. The solution is to create a new, larger table and <strong class="text-indigo-300">rehash</strong> all existing elements into it.</p>
+        <div class="hash-viz-container">
+             <div class="action-buttons">
+                <input type="text" id="rehash-key-input" class="action-input" placeholder="Key">
+                <button id="rehash-insert" class="action-button">Insert</button>
+                <div class="action-input bg-transparent border-none">Load Factor: <span id="load-factor" class="font-bold">0/4</span></div>
+            </div>
+            <div id="rehash-tables" class="w-full flex flex-col items-center gap-4"></div>
+            <div id="rehash-status" class="hash-status">Keep inserting items to trigger a rehash!</div>
+        </div>
+    </div>
+
+
+    <!-- Slide 10: Complexity Analysis -->
+    <div class="slide" data-slide="10">
+        <h2>Hash Table Complexity</h2>
+        <p>With a good hash function that distributes keys evenly, performance is phenomenal.</p>
+        <div class="grid grid-cols-2 gap-8 h-full">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-green-400">Average Case</h3>
+                <p>When collisions are minimal, the linked lists are very short (often 0 or 1 item).</p>
+                <ul>
+                    <li>Search: <span class="big-o">O(1)</span></li>
+                    <li>Insert: <span class="big-o">O(1)</span></li>
+                    <li>Delete: <span class="big-o">O(1)</span></li>
+                </ul>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-red-400">Worst Case</h3>
+                <p>If a poor hash function causes all keys to hash to the same bucket, the hash table degrades into a single linked list.</p>
+                <ul>
+                    <li>Search: <span class="big-o">O(n)</span></li>
+                    <li>Insert: <span class="big-o">O(n)</span></li>
+                    <li>Delete: <span class="big-o">O(n)</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 11: Real-World Use Cases -->
+    <div class="slide" data-slide="11">
+        <h2>Hash Tables are Everywhere</h2>
+        <p>Hash tables (or hash maps) are one of the most widely used data structures in all of computer science.</p>
+        <ul>
+            <li><strong>Programming Languages:</strong> Python's `dict`, JavaScript's `Object` and `Map`, Java's `HashMap`. They are the foundation of key-value data.</li>
+            <li><strong>Database Caching:</strong> Systems like Redis are essentially giant hash tables that store results of expensive database queries for fast retrieval.</li>
+            <li><strong>Symbol Tables:</strong> Compilers use hash tables to keep track of variables and functions in your code.</li>
+            <li><strong>Cryptography:</strong> Hashing is fundamental to creating digital signatures and storing passwords securely (by hashing them before storing).</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 12: Course Summary -->
+    <div class="slide" data-slide="12">
+        <h2>Course Summary & Key Takeaways</h2>
+        <p>We've journeyed from simple memory blocks to complex, optimized structures. Here's the big picture:</p>
+         <div class="grid grid-cols-3 gap-4 mt-4 h-full">
+            <div class="bg-gray-800 p-4 rounded-lg"><strong>Arrays & Strings</strong><p class="text-sm mt-1">Contiguous memory, fast <span class="big-o">O(1)</span> indexed access. The bedrock.</p></div>
+            <div class="bg-gray-800 p-4 rounded-lg"><strong>Stacks & Queues</strong><p class="text-sm mt-1">Abstract structures controlling data flow (LIFO/FIFO).</p></div>
+            <div class="bg-gray-800 p-4 rounded-lg"><strong>Linked Lists</strong><p class="text-sm mt-1">Dynamic size, efficient <span class="big-o">O(1)</span> insertions/deletions at ends.</p></div>
+            <div class="bg-gray-800 p-4 rounded-lg"><strong>Trees</strong><p class="text-sm mt-1">For hierarchical data, enabling efficient <span class="big-o">O(log n)</span> search.</p></div>
+            <div class="bg-gray-800 p-4 rounded-lg"><strong>Hash Tables</strong><p class="text-sm mt-1">The king of search. Average <span class="big-o">O(1)</span> lookups using key-value pairs.</p></div>
+             <div class="bg-indigo-900 border border-indigo-500 p-4 rounded-lg"><strong>The Core Principle</strong><p class="text-sm mt-1">Every data structure is a trade-off between time, space, and complexity. Choosing the right one is key to efficient software.</p></div>
+        </div>
+    </div>
+    
+    <!-- Slide 13: Final Q&A -->
+    <div class="slide" data-slide="13">
+        <div class="text-center w-full">
+            <h2 class="border-none text-4xl">Thank You!</h2>
+            <p class="mt-8 text-2xl">You now have the foundational knowledge to analyze and solve a huge range of computational problems efficiently.</p>
+            <h3 class="mt-12 text-3xl text-indigo-400">Questions & Discussion</h3>
+            <a href="index.html" class="nav-button mt-8" style="display: inline-block;">Back to Course Home</a>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="prevBtn" class="nav-button">Previous</button>
+        <div class="progress-bar">
+            <div id="progress" class="progress"></div>
+        </div>
+        <button id="nextBtn" class="nav-button">Next</button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        const totalSlides = slides.length;
+        let currentSlide = 0;
+
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+        let isAnimating = false;
+        const BUCKET_COUNT = 8;
+        
+        function simpleHash(key, size) {
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) {
+                hash += key.charCodeAt(i);
+            }
+            return hash % size;
+        }
+
+        // --- Playground Logic ---
+        const playgroundInput = document.getElementById('playground-input');
+        const charSumEl = document.getElementById('char-sum');
+        const finalIndexEl = document.getElementById('final-index');
+        const playgroundBucketsContainer = document.getElementById('playground-buckets');
+        document.getElementById('bucket-count-display').textContent = BUCKET_COUNT;
+
+        function updatePlayground() {
+            const key = playgroundInput.value;
+            let sum = 0;
+            for (let i = 0; i < key.length; i++) sum += key.charCodeAt(i);
+            const index = sum % BUCKET_COUNT;
+
+            charSumEl.textContent = `Char Sum: ${sum}`;
+            finalIndexEl.textContent = index;
+
+            document.querySelectorAll('.playground-bucket').forEach((bucket, i) => {
+                bucket.classList.toggle('active', i === index && key.length > 0);
+            });
+        }
+        
+        function setupPlayground() {
+            playgroundBucketsContainer.innerHTML = '';
+            for(let i = 0; i < BUCKET_COUNT; i++) {
+                const bucketEl = document.createElement('div');
+                bucketEl.className = 'playground-bucket';
+                bucketEl.textContent = i;
+                playgroundBucketsContainer.appendChild(bucketEl);
+            }
+            playgroundInput.value = '';
+            playgroundInput.addEventListener('input', updatePlayground);
+            updatePlayground();
+        }
+
+        // --- Separate Chaining Logic ---
+        let hashTable = Array.from({ length: BUCKET_COUNT }, () => []);
+        const keyInput = document.getElementById('hash-key-input');
+        const valueInput = document.getElementById('hash-value-input');
+        const statusBox = document.getElementById('hash-status');
+        const keyBoxViz = document.getElementById('key-box-viz');
+        const indexBoxViz = document.getElementById('index-box-viz');
+
+        function setStatus(box, message, duration = 2500) {
+            box.textContent = message;
+            box.classList.add('visible');
+            if (duration > 0) setTimeout(() => box.classList.remove('visible'), duration);
+        }
+
+        function redrawHashTable() {
+            const container = document.getElementById('hash-table-buckets');
+            container.innerHTML = '';
+            hashTable.forEach((bucket, index) => {
+                const bucketEl = document.createElement('div');
+                bucketEl.className = 'bucket';
+                bucketEl.id = `bucket-${index}`;
+                bucketEl.innerHTML = `<span class="bucket-index">${index}</span>`;
+                bucket.forEach(item => {
+                    bucketEl.innerHTML += `<div class="bucket-item" id="item-${item.key}">${item.key}: ${item.value}</div>`;
+                });
+                container.appendChild(bucketEl);
+            });
+        }
+        
+        async function runChainingAnimation(key) {
+            keyBoxViz.textContent = `"${key}"`;
+            keyBoxViz.style.transform = 'scale(1)';
+            keyBoxViz.style.opacity = '1';
+            await sleep(500);
+
+            const index = simpleHash(key, BUCKET_COUNT);
+            indexBoxViz.textContent = index;
+            indexBoxViz.style.transform = 'scale(1)';
+            indexBoxViz.style.opacity = '1';
+            await sleep(600);
+            
+            document.querySelectorAll('.bucket').forEach(b => b.classList.remove('highlight'));
+            const bucketEl = document.getElementById(`bucket-${index}`);
+            bucketEl.classList.add('highlight');
+            await sleep(800);
+
+            keyBoxViz.style.transform = 'scale(0)';
+            keyBoxViz.style.opacity = '0';
+            indexBoxViz.style.transform = 'scale(0)';
+            indexBoxViz.style.opacity = '0';
+            return index;
+        }
+
+        document.getElementById('hash-insert').addEventListener('click', async () => {
+            const key = keyInput.value, value = valueInput.value;
+            if (!key || !value || isAnimating) return;
+            isAnimating = true;
+
+            setStatus(statusBox, `Hashing key "${key}"...`);
+            const index = await runChainingAnimation(key);
+            
+            const bucket = hashTable[index];
+            const existingItemIndex = bucket.findIndex(item => item.key === key);
+
+            if (existingItemIndex !== -1) {
+                setStatus(statusBox, `Key "${key}" already exists. Updating value.`);
+                bucket[existingItemIndex].value = value;
+            } else {
+                setStatus(statusBox, `Collision not found. Inserting "${key}" at index ${index}.`);
+                if(bucket.length > 0) setStatus(statusBox, `Collision! Chaining "${key}" at index ${index}.`);
+                bucket.push({ key, value });
+            }
+
+            redrawHashTable();
+            document.getElementById(`bucket-${index}`).classList.add('highlight');
+            await sleep(500);
+            document.getElementById(`bucket-${index}`).classList.remove('highlight');
+            
+            keyInput.value = ''; valueInput.value = ''; isAnimating = false;
+        });
+
+        document.getElementById('hash-search').addEventListener('click', async () => {
+            const key = keyInput.value;
+            if (!key || isAnimating) return;
+            isAnimating = true;
+            
+            setStatus(statusBox, `Hashing key "${key}" to find its bucket...`);
+            const index = await runChainingAnimation(key);
+
+            const bucket = hashTable[index];
+            const existingItem = bucket.find(item => item.key === key);
+
+            if (existingItem) {
+                const itemEl = document.getElementById(`item-${key}`);
+                itemEl.classList.add('found');
+                setStatus(statusBox, `Success! Found "${key}": "${existingItem.value}"`);
+                await sleep(2000);
+                itemEl.classList.remove('found');
+            } else {
+                setStatus(statusBox, `Key "${key}" not found in bucket ${index}.`);
+            }
+            document.getElementById(`bucket-${index}`).classList.remove('highlight');
+            isAnimating = false;
+        });
+
+        // --- Linear Probing Logic ---
+        let lpTable = Array(BUCKET_COUNT).fill(null);
+        const lpKeyInput = document.getElementById('lp-key-input');
+        const lpStatusBox = document.getElementById('lp-status');
+
+        function redrawLPTable() {
+            const container = document.getElementById('lp-buckets');
+            container.innerHTML = '';
+            const bucketContainer = document.createElement('div');
+            bucketContainer.className = 'flex gap-2';
+            lpTable.forEach((item, index) => {
+                const bucketEl = document.createElement('div');
+                bucketEl.className = 'bucket !min-h-[60px] !min-w-[100px]';
+                bucketEl.id = `lp-bucket-${index}`;
+                bucketEl.innerHTML = `<span class="bucket-index">${index}</span>`;
+                if(item) bucketEl.innerHTML += `<div class="bucket-item">${item}</div>`;
+                bucketContainer.appendChild(bucketEl);
+            });
+            container.appendChild(bucketContainer);
+        }
+
+        async function findLPKey(key) {
+            let index = simpleHash(key, BUCKET_COUNT);
+            let attempts = 0;
+            while (attempts < BUCKET_COUNT) {
+                setStatus(lpStatusBox, `Checking index ${index}...`);
+                const bucketEl = document.getElementById(`lp-bucket-${index}`);
+                bucketEl.classList.add('highlight');
+                await sleep(600);
+
+                if (lpTable[index] === null) {
+                    setStatus(lpStatusBox, `Found empty slot. Key "${key}" not in table.`);
+                    await sleep(800);
+                    bucketEl.classList.remove('highlight');
+                    return -1; // Not found
+                }
+                if (lpTable[index] === key) {
+                    return index; // Found
+                }
+                bucketEl.classList.remove('highlight');
+                bucketEl.classList.add('probe-highlight');
+                index = (index + 1) % BUCKET_COUNT;
+                attempts++;
+            }
+            return -1; // Not found after full loop
+        }
+
+        document.getElementById('lp-insert').addEventListener('click', async () => {
+            const key = lpKeyInput.value;
+            if (!key || isAnimating) return;
+            isAnimating = true;
+
+            let index = simpleHash(key, BUCKET_COUNT);
+            setStatus(lpStatusBox, `Hashing "${key}" to index ${index}.`);
+            document.querySelectorAll('#lp-buckets .bucket').forEach(b => b.classList.remove('highlight', 'probe-highlight'));
+            let bucketEl = document.getElementById(`lp-bucket-${index}`);
+            bucketEl.classList.add('highlight');
+            await sleep(800);
+
+            let attempts = 0;
+            while(lpTable[index] !== null && attempts < BUCKET_COUNT) {
+                bucketEl.classList.remove('highlight');
+                bucketEl.classList.add('probe-highlight');
+                setStatus(lpStatusBox, `Collision at index ${index}! Probing next slot.`);
+                index = (index + 1) % BUCKET_COUNT;
+                bucketEl = document.getElementById(`lp-bucket-${index}`);
+                bucketEl.classList.add('highlight');
+                await sleep(800);
+                attempts++;
+            }
+
+            if(lpTable[index] === null) {
+                lpTable[index] = key;
+                setStatus(lpStatusBox, `Found empty slot. Inserting "${key}" at index ${index}.`);
+            } else {
+                setStatus(lpStatusBox, 'Hash table is full! Cannot insert.');
+            }
+            
+            redrawLPTable();
+            document.getElementById(`lp-bucket-${index}`).classList.add('highlight');
+            await sleep(1000);
+            document.getElementById(`lp-bucket-${index}`).classList.remove('highlight');
+            lpKeyInput.value = ''; isAnimating = false;
+        });
+        
+        document.getElementById('lp-search').addEventListener('click', async () => {
+            const key = lpKeyInput.value;
+            if (!key || isAnimating) return;
+            isAnimating = true;
+
+            const foundIndex = await findLPKey(key);
+
+            if(foundIndex !== -1) {
+                setStatus(lpStatusBox, `Key "${key}" found at index ${foundIndex}.`);
+                const bucketEl = document.getElementById(`lp-bucket-${foundIndex}`);
+                bucketEl.querySelector('.bucket-item').classList.add('found');
+                await sleep(1500);
+                bucketEl.querySelector('.bucket-item').classList.remove('found');
+                bucketEl.classList.remove('highlight');
+            }
+             lpKeyInput.value = ''; isAnimating = false;
+        });
+
+        document.getElementById('lp-delete').addEventListener('click', async () => {
+            const key = lpKeyInput.value;
+            if (!key || isAnimating) return;
+            isAnimating = true;
+
+            const foundIndex = await findLPKey(key);
+
+            if (foundIndex === -1) {
+                setStatus(lpStatusBox, `Key "${key}" not found, cannot delete.`);
+            } else {
+                setStatus(lpStatusBox, `Key "${key}" found. Deleting...`);
+                document.getElementById(`lp-bucket-${foundIndex}`).classList.remove('highlight');
+                lpTable[foundIndex] = null;
+                redrawLPTable();
+                await sleep(800);
+
+                // Re-hash subsequent items in the chain
+                setStatus(lpStatusBox, 'Re-hashing subsequent items to fix chain...');
+                let rehashIndex = (foundIndex + 1) % BUCKET_COUNT;
+                let itemsToRehash = [];
+                while(lpTable[rehashIndex] !== null) {
+                    itemsToRehash.push(lpTable[rehashIndex]);
+                    lpTable[rehashIndex] = null;
+                    rehashIndex = (rehashIndex + 1) % BUCKET_COUNT;
+                }
+                
+                redrawLPTable();
+                await sleep(1000);
+
+                for(const item of itemsToRehash) {
+                    let newIndex = simpleHash(item, BUCKET_COUNT);
+                     while(lpTable[newIndex] !== null) newIndex = (newIndex + 1) % BUCKET_COUNT;
+                    lpTable[newIndex] = item;
+                    setStatus(lpStatusBox, `Re-inserting "${item}"...`);
+                    redrawLPTable();
+                    await sleep(800);
+                }
+                setStatus(lpStatusBox, `Deletion and re-hashing complete.`);
+            }
+            lpKeyInput.value = ''; isAnimating = false;
+        });
+
+        // --- Rehashing Logic ---
+        let rehashTable;
+        let rehashItemCount;
+        const rehashKeyInput = document.getElementById('rehash-key-input');
+        const rehashStatusBox = document.getElementById('rehash-status');
+        const loadFactorEl = document.getElementById('load-factor');
+        const rehashTablesContainer = document.getElementById('rehash-tables');
+
+        function drawRehashTables() {
+            rehashTablesContainer.innerHTML = '';
+            const tableEl = document.createElement('div');
+            tableEl.className = 'flex gap-2';
+            rehashTable.forEach((item, index) => {
+                const bucketEl = document.createElement('div');
+                bucketEl.className = 'bucket !min-h-[50px] !min-w-[70px]';
+                bucketEl.innerHTML = `<span class="bucket-index">${index}</span>`;
+                if(item) bucketEl.innerHTML += `<div class="bucket-item !text-xs">${item}</div>`;
+                tableEl.appendChild(bucketEl);
+            });
+            rehashTablesContainer.appendChild(tableEl);
+            loadFactorEl.textContent = `${rehashItemCount}/${rehashTable.length}`;
+        }
+        
+        document.getElementById('rehash-insert').addEventListener('click', async () => {
+            const key = rehashKeyInput.value;
+            if (!key || isAnimating) return;
+            isAnimating = true;
+
+            const loadFactor = (rehashItemCount + 1) / rehashTable.length;
+            if (loadFactor > 0.7) {
+                setStatus(rehashStatusBox, `Load factor > 0.7! Triggering rehash...`);
+                await sleep(1500);
+                
+                const oldTable = [...rehashTable];
+                const newSize = rehashTable.length * 2;
+                rehashTable = Array(newSize).fill(null);
+                rehashItemCount = 0;
+                
+                // Redraw with old and new tables
+                rehashTablesContainer.innerHTML = `
+                    <div class="text-center"><p class="text-sm text-gray-400">Old Table</p><div id="old-table" class="flex gap-2 opacity-50"></div></div>
+                    <div class="text-2xl font-bold text-indigo-400 mx-4">→</div>
+                    <div class="text-center"><p class="text-sm text-gray-400">New Table (Size ${newSize})</p><div id="new-table" class="flex gap-2"></div></div>
+                `;
+                const oldTableEl = document.getElementById('old-table');
+                const newTableEl = document.getElementById('new-table');
+
+                oldTable.forEach(item => {
+                    const bucketEl = document.createElement('div');
+                    bucketEl.className = 'bucket !min-h-[50px] !min-w-[70px]';
+                    if(item) bucketEl.innerHTML += `<div class="bucket-item !text-xs">${item}</div>`;
+                    oldTableEl.appendChild(bucketEl);
+                });
+                for(let i=0; i < newSize; i++) {
+                     const bucketEl = document.createElement('div');
+                    bucketEl.className = 'bucket !min-h-[50px] !min-w-[70px]';
+                    newTableEl.appendChild(bucketEl);
+                }
+
+                await sleep(1000);
+                for (const item of oldTable) {
+                    if (item) {
+                        setStatus(rehashStatusBox, `Rehashing "${item}"...`);
+                        let newIndex = simpleHash(item, newSize);
+                        rehashTable[newIndex] = item;
+                        rehashItemCount++;
+                        drawRehashTables();
+                        await sleep(600);
+                    }
+                }
+            }
+
+            let index = simpleHash(key, rehashTable.length);
+            rehashTable[index] = key;
+            rehashItemCount++;
+            setStatus(rehashStatusBox, `Inserted "${key}" at index ${index}.`);
+            drawRehashTables();
+
+            rehashKeyInput.value = '';
+            isAnimating = false;
+        });
+
+
+        // --- Navigation Logic ---
+        function showSlide(index) {
+            slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+            updateControls();
+            updateProgress();
+            
+            const animatedItems = slides[index].querySelectorAll('.animated-item');
+            animatedItems.forEach(item => {
+                item.style.animation = 'none';
+                item.offsetHeight;
+                item.style.animation = null; 
+            });
+            
+            if (slides[index].dataset.slide === '4') setupPlayground();
+            if (slides[index].dataset.slide === '7') {
+                 hashTable = Array.from({ length: BUCKET_COUNT }, () => []);
+                 redrawHashTable();
+                 setStatus(statusBox, 'Enter a key and value, then click Insert.', 0);
+            }
+            if (slides[index].dataset.slide === '8') {
+                 lpTable = Array(BUCKET_COUNT).fill(null);
+                 redrawLPTable();
+                 setStatus(lpStatusBox, 'Insert keys to see probing in action.', 0);
+            }
+            if (slides[index].dataset.slide === '9') {
+                rehashTable = Array(4).fill(null);
+                rehashItemCount = 0;
+                drawRehashTables();
+                setStatus(rehashStatusBox, 'Keep inserting items to trigger a rehash!', 0);
+            }
+        }
+
+        function updateControls() {
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+        }
+        
+        function updateProgress() {
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            progress.style.width = `${progressPercent}%`;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) showSlide(--currentSlide);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < totalSlides - 1) showSlide(++currentSlide);
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextBtn.click();
+            else if (e.key === 'ArrowLeft') prevBtn.click();
+        });
+
+        showSlide(currentSlide);
+    </script>
+</body>
+</html>
+

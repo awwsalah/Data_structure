@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 2: Stacks & Queues – The Flow of Data</title>
+    <link rel="shortcut icon" href="images/favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            color: #F9FAFB;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide {
+            display: none;
+            width: 90vw;
+            height: 80vh;
+            max-width: 1200px;
+            max-height: 700px;
+            background-color: #1F2937;
+            border-radius: 2rem;
+            padding: 3rem 4rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            border: 1px solid #374151;
+            flex-direction: column;
+            justify-content: center;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        h1 {
+            font-size: 3.75rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        h2 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #E5E7EB;
+            margin-bottom: 1.5rem;
+            border-left: 5px solid #6366F1; /* Indigo for this chapter */
+            padding-left: 1rem;
+        }
+        
+        h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #9CA3AF;
+            margin-top: 0.5rem;
+        }
+
+        p, li {
+            font-size: 1.125rem;
+            color: #D1D5DB;
+            line-height: 1.75;
+        }
+        
+        ul { list-style-type: none; padding-left: 0; }
+        li { position: relative; padding-left: 2rem; margin-bottom: 0.75rem; }
+        li::before { content: '→'; position: absolute; left: 0; color: #6366F1; font-weight: bold; }
+
+        .code-block { background-color: #111827; border-radius: 0.5rem; padding: 1rem; font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; color: #A5B4FC; white-space: pre-wrap; margin-top: 1rem; }
+
+        .controls { margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; width: 90vw; max-width: 1200px; }
+        .nav-button { background-color: #374151; color: #F9FAFB; border: none; padding: 0.75rem 1.5rem; border-radius: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s; }
+        .nav-button:hover { background-color: #4B5563; }
+        .nav-button:disabled { background-color: #1F2937; color: #4B5563; cursor: not-allowed; }
+
+        .progress-bar { width: 50%; height: 8px; background-color: #374151; border-radius: 4px; overflow: hidden; }
+        .progress { width: 0; height: 100%; background-color: #6366F1; transition: width 0.3s ease-in-out; }
+
+        .slide-content { flex-grow: 1; display: flex; align-items: center; gap: 2rem; width: 100%; }
+        .text-content { flex: 1; }
+        .visual-content { flex: 1; display: flex; justify-content: center; align-items: center; background: #11182755; border-radius: 1rem; padding: 2rem; min-height: 300px; }
+
+        /* Stack/Queue Visualization */
+        .stack-viz, .queue-viz {
+            display: flex;
+            gap: 8px;
+            position: relative;
+            min-height: 300px;
+            min-width: 250px; /* Wider for labels */
+            padding: 1rem;
+            border-radius: 1rem;
+        }
+        .stack-viz { 
+            flex-direction: column-reverse; 
+            align-items: center; 
+            border: 2px solid #4B5563;
+            border-top: 2px solid #4B5563;
+            padding-top: 2rem;
+        }
+        .queue-viz { 
+            flex-direction: row; 
+            align-items: center; 
+            border: 2px solid #4B5563;
+        }
+        
+        .viz-item {
+            width: 60px;
+            height: 60px;
+            background-color: #4F46E5;
+            border: 1px solid #818CF8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            border-radius: 0.5rem;
+            color: white;
+            transition: transform 0.4s ease, opacity 0.4s ease, background-color 0.3s;
+            z-index: 5; /* Sit above labels */
+        }
+
+        .viz-item.popping {
+            background-color: #EF4444; /* Red */
+            transform: translateY(-50px) scale(0.8);
+            opacity: 0;
+        }
+        
+        .viz-item.dequeuing {
+            background-color: #EF4444; /* Red */
+            transform: translateX(-50px) scale(0.8);
+            opacity: 0;
+        }
+
+        .viz-label {
+            position: absolute;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #9CA3AF;
+        }
+        .stack-label-top { 
+            top: 5px; 
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1F2937;
+            padding: 0 10px;
+        }
+        .queue-label-front { 
+            left: 10px; 
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+        }
+        .queue-label-rear { 
+            right: 10px; 
+            top: 50%;
+            transform: translateY(-50%) rotate(90deg);
+        }
+        
+        .action-buttons {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+        .action-button {
+            background-color: #4B5563; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; border: none;
+        }
+        .action-button:hover { background-color: #6B7280; }
+
+        /* Title Animation */
+        .animated-item {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        h1.animated-item { animation-delay: 0.2s; }
+        h3.animated-item { animation-delay: 0.4s; }
+        p.animated-item { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="nav-button" style="position: fixed; top: 20px; left: 20px; z-index: 99;">
+        ← Back to Home
+    </a>
+
+    <!-- Slide 1: Title -->
+    <div class="slide active" data-slide="1">
+        <h1 class="text-indigo-400 animated-item" style="font-size: 4.5rem;">Chapter 2: Stacks & Queues</h1>
+        <h3 class="mb-4 animated-item">Managing the Flow of Data</h3>
+        <p class="text-2xl mt-8 animated-item">How ordered principles like "Last-In, First-Out" and "First-In, First-Out" power everyday computing tasks.</p>
+        <p class="mt-auto text-gray-400">Eng Nasser Salah | Alpha University</p>
+    </div>
+
+    <!-- Slide 2: Introduction -->
+    <div class="slide" data-slide="2">
+        <h2>Beyond Static Collections</h2>
+        <p>While arrays are about storing data at fixed locations, Stacks and Queues are about managing data that is in transit or waiting to be processed. They are "adapter" or "wrapper" data structures.</p>
+        <ul>
+            <li><strong>Abstract Data Types (ADT):</strong> They define a set of rules and operations, but not a specific implementation. A stack can be built using an array or another structure.</li>
+            <li><strong>Principle over Implementation:</strong> The crucial aspect is the rule for adding and removing elements (LIFO or FIFO), not the underlying memory structure.</li>
+            <li><strong>Constrained Access:</strong> Unlike arrays, you don't have random access. You can only interact with the "end" elements, which simplifies their use and prevents errors.</li>
+        </ul>
+    </div>
+
+    <!-- Slide 3: What is a Stack? -->
+    <div class="slide" data-slide="3">
+        <h2>Section 1: The Stack</h2>
+        <div class="slide-content mt-4">
+            <div class="text-content pr-8">
+                <h3 class="text-2xl text-indigo-400 mb-4">The "Last-In, First-Out" (LIFO) Principle</h3>
+                <p>A stack is a data structure where the last element added is the first one to be removed.</p>
+                
+                <div class="bg-gray-800 p-4 rounded-lg mt-6">
+                    <p class="font-bold text-lg">Analogy: A stack of plates</p>
+                    <p class="mt-2">You add a new plate to the top, and when you need one, you take the top one off. You can't easily take from the bottom.</p>
+                </div>
+
+                <h4 class="text-xl font-bold mt-6 mb-2">Core Operations:</h4>
+                <ul>
+                    <li><strong>Push:</strong> Add an element to the top.</li>
+                    <li><strong>Pop:</strong> Remove the element from the top.</li>
+                    <li><strong>Peek (or Top):</strong> View the top element without removing it.</li>
+                </ul>
+            </div>
+            <div class="visual-content flex-col justify-between">
+                <div class="code-block w-full text-left p-4">
+<pre><code>class Stack {
+  constructor() { this.items = []; }
+  push(item) { this.items.push(item); }
+  pop() { return this.items.pop(); }
+  peek() { return this.items[this.items.length-1]; }
+  isEmpty() { return this.items.length === 0; }
+}</code></pre>
+                </div>
+                <div class="relative w-full flex justify-center items-center h-full">
+                    <div class="action-buttons" style="position: absolute; top: 1rem; right: 1rem; left: auto; flex-direction: row; gap: 0.5rem;">
+                        <button id="stack-push" class="action-button">Push</button>
+                        <button id="stack-pop" class="action-button">Pop</button>
+                    </div>
+                    <div class="stack-viz" id="stack-container">
+                        <div class="viz-label stack-label-top">TOP</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Stack Use Cases -->
+    <div class="slide" data-slide="4">
+        <h2>Where Stacks are Used</h2>
+        <div class="grid grid-cols-2 gap-8 h-full">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-indigo-400">Function Call Stack</h3>
+                <p>When you call a function, its local variables and return address are pushed onto the system's call stack. When the function returns, it's popped off. This is how your program knows where to resume execution. A "stack overflow" error occurs when this stack runs out of space.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-indigo-400">Undo/Redo Functionality</h3>
+                <p>In a text editor, each action you take (typing, deleting) is pushed onto a stack. When you hit "Undo" (Ctrl+Z), the last action is popped from the stack and reversed.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl col-span-2">
+                <h3 class="text-xl text-indigo-400">Expression Evaluation & Parsing</h3>
+                <p>Compilers use stacks to evaluate mathematical expressions. For example, in "3 + (4 * 5)", the compiler pushes numbers and operators onto a stack to correctly handle the order of operations (parentheses first).</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 5: What is a Queue? -->
+    <div class="slide" data-slide="5">
+        <h2>Section 2: The Queue</h2>
+        <div class="slide-content mt-4">
+            <div class="text-content pr-8">
+                <h3 class="text-2xl text-indigo-400 mb-4">The "First-In, First-Out" (FIFO) Principle</h3>
+                <p>A queue is a data structure where the first element added is the first one to be removed.</p>
+                
+                <div class="bg-gray-800 p-4 rounded-lg mt-6">
+                    <p class="font-bold text-lg">Analogy: A checkout line</p>
+                    <p class="mt-2">The first person to get in line is the first person to be served and leave. Newcomers always join at the back.</p>
+                </div>
+
+                <h4 class="text-xl font-bold mt-6 mb-2">Core Operations:</h4>
+                <ul>
+                    <li><strong>Enqueue:</strong> Add an element to the rear (end) of the line.</li>
+                    <li><strong>Dequeue:</strong> Remove an element from the front of the line.</li>
+                    <li><strong>Front:</strong> View the front element without removing it.</li>
+                </ul>
+            </div>
+            <div class="visual-content flex-col justify-between">
+                <div class="code-block w-full text-left p-4">
+<pre><code>class Queue {
+  constructor() { this.items = []; }
+  enqueue(item) { this.items.push(item); }
+  dequeue() { return this.items.shift(); }
+  front() { return this.items[0]; }
+  isEmpty() { return this.items.length === 0; }
+}
+                </div>
+                <div class="relative w-full flex justify-center items-center h-full">
+                    <div class="action-buttons" style="position: absolute; top: 1rem; right: 1rem; left: auto; flex-direction: row; gap: 0.5rem;">
+                        <button id="queue-enqueue" class="action-button">Enqueue</button>
+                        <button id="queue-dequeue" class="action-button">Dequeue</button>
+                    </div>
+                    <div class="queue-viz" id="queue-container">
+                        <div class="viz-label queue-label-front">FRONT</div>
+                        <div class="viz-label queue-label-rear">REAR</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 6: Queue Use Cases -->
+    <div class="slide" data-slide="6">
+        <h2>Where Queues are Used</h2>
+        <div class="grid grid-cols-2 grid-rows-2 gap-8 h-full">
+            <div class="bg-gray-800 p-6 rounded-xl flex flex-col justify-center">
+                <h3 class="text-xl text-indigo-400">Printers & Operating Systems</h3>
+                <p>Print jobs are added to a queue. The printer processes them in the order they were received. Similarly, an OS uses queues to schedule processes for the CPU.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl flex flex-col justify-center">
+                <h3 class="text-xl text-indigo-400">Networking</h3>
+                <p>Data packets often wait in a queue in a network router. They are forwarded in the order they arrive to ensure data integrity and smooth transmission.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl flex flex-col justify-center">
+                <h3 class="text-xl text-indigo-400">Breadth-First Search (BFS)</h3>
+                <p>In graph algorithms, BFS explores a graph level by level. A queue is used to keep track of the nodes to visit next, ensuring no level is skipped.</p>
+            </div>
+             <div class="bg-gray-800 p-6 rounded-xl flex flex-col justify-center">
+                <h3 class="text-xl text-indigo-400">Event Handling</h3>
+                <p>In user interfaces, events like mouse clicks or key presses are placed in an event queue and processed in the order they occurred.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 7: Implementation & Complexity -->
+    <div class="slide" data-slide="7">
+        <h2>Implementation & Complexity</h2>
+        <p>Both Stacks and Queues can be implemented using arrays or linked lists.</p>
+        <div class="grid grid-cols-2 gap-8 mt-6 flex-grow">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-2xl text-indigo-400 mb-4">Stack Complexity</h3>
+                <ul>
+                    <li><strong>Push:</strong> O(1) - Just add to the end of the array/list.</li>
+                    <li><strong>Pop:</strong> O(1) - Just remove from the end.</li>
+                    <li><strong>Peek:</strong> O(1) - Just read the last element.</li>
+                </ul>
+                <p class="mt-4 text-sm text-gray-400">This assumes an array-based implementation that has space. If the array is full and needs resizing, a push can become O(n).</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-2xl text-indigo-400 mb-4">Queue Complexity</h3>
+                 <ul>
+                    <li><strong>Enqueue:</strong> O(1) - Add to the rear.</li>
+                    <li><strong>Dequeue:</strong> O(1) - If using a linked list. (If using a basic array, this becomes O(n) because all other elements must be shifted. A special type of array called a "circular array" can achieve O(1)).</li>
+                    <li><strong>Front:</strong> O(1) - Read the first element.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 8: Key Takeaways -->
+    <div class="slide" data-slide="8">
+        <h2>Summary & Key Takeaways</h2>
+         <ul>
+            <li><strong>Principle First:</strong> Stacks and Queues are defined by their access rules: LIFO for Stacks, FIFO for Queues.</li>
+            <li><strong>Restricted Access is a Feature:</strong> The inability to access arbitrary elements simplifies logic and prevents many common bugs. They provide a clean interface for handling transient data.</li>
+            <li><strong>Everywhere in Computing:</strong> From managing function calls to handling print jobs, these simple structures are fundamental to how operating systems and applications manage tasks and data flow.</li>
+            <li><strong>Implementation Matters:</strong> While the abstract concepts are simple, the choice of underlying structure (array vs. linked list) can have significant performance implications (e.g., dequeue operation).</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 9: Q&A -->
+    <div class="slide" data-slide="9">
+        <div class="text-center w-full">
+            <h2 class="border-none text-4xl">Q&A and Discussion</h2>
+            <p class="mt-8 text-2xl">Can you think of another real-world example of a Stack or a Queue that wasn't mentioned?</p>
+            <div class="mt-12">
+                <h3 class="text-2xl text-indigo-400">Coming Up Next...</h3>
+                <p class="text-xl mt-2 text-gray-400">Chapter 3: Linked Lists – Dynamic & Flexible Structures</p>
+                <a href="chapter3.html" class="nav-button mt-8" style="display: inline-block;">Start Chapter 3</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="prevBtn" class="nav-button">Previous</button>
+        <div class="progress-bar">
+            <div id="progress" class="progress"></div>
+        </div>
+        <button id="nextBtn" class="nav-button">Next</button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        const totalSlides = slides.length;
+        let currentSlide = 0;
+
+        // --- Interactive Viz Logic ---
+        const stackContainer = document.getElementById('stack-container');
+        const queueContainer = document.getElementById('queue-container');
+        let stackItems = [];
+        let queueItems = [];
+        let itemCount = 0;
+
+        function createVizItem(value) {
+            const item = document.createElement('div');
+            item.className = 'viz-item';
+            item.textContent = value;
+            return item;
+        }
+
+        // Stack actions
+        document.getElementById('stack-push').addEventListener('click', () => {
+            if (stackItems.length >= 4) return;
+            itemCount++;
+            const newItem = createVizItem(itemCount);
+            stackContainer.appendChild(newItem);
+            stackItems.push(newItem);
+            
+            newItem.style.transform = 'translateY(-30px)';
+            newItem.style.opacity = '0';
+            setTimeout(() => {
+                newItem.style.transform = 'translateY(0)';
+                newItem.style.opacity = '1';
+            }, 50);
+        });
+
+        document.getElementById('stack-pop').addEventListener('click', () => {
+            if (stackItems.length === 0) return;
+            const itemToRemove = stackItems.pop();
+            itemToRemove.classList.add('popping');
+            setTimeout(() => {
+                itemToRemove.remove();
+            }, 400);
+        });
+        
+        // Queue actions
+        document.getElementById('queue-enqueue').addEventListener('click', () => {
+             if (queueItems.length >= 5) return;
+            itemCount++;
+            const newItem = createVizItem(itemCount);
+            queueContainer.appendChild(newItem);
+            queueItems.push(newItem);
+            
+            newItem.style.transform = 'translateX(30px)';
+            newItem.style.opacity = '0';
+            setTimeout(() => {
+                newItem.style.transform = 'translateX(0)';
+                newItem.style.opacity = '1';
+            }, 50);
+        });
+
+        document.getElementById('queue-dequeue').addEventListener('click', () => {
+            if (queueItems.length === 0) return;
+            const itemToRemove = queueItems.shift(); // remove from front
+            itemToRemove.classList.add('dequeuing');
+            setTimeout(() => {
+                itemToRemove.remove();
+            }, 400);
+        });
+
+
+        // --- Navigation Logic ---
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+
+            const currentSlideElement = slides[index];
+            const animatedItems = currentSlideElement.querySelectorAll('.animated-item');
+            animatedItems.forEach(item => {
+                item.style.animation = 'none';
+                item.offsetHeight; /* trigger reflow */
+                item.style.animation = null; 
+            });
+
+            updateControls();
+            updateProgress();
+        }
+
+        function updateControls() {
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+        }
+        
+        function updateProgress() {
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            progress.style.width = `${progressPercent}%`;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextBtn.click();
+            } else if (e.key === 'ArrowLeft') {
+                prevBtn.click();
+            }
+        });
+
+        showSlide(currentSlide);
+    </script>
+
+</body>
+</html>

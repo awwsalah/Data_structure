@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 3: Linked Lists – Dynamic & Flexible Structures</title>
+    <link rel="shortcut icon" href="images/favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            color: #F9FAFB;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide {
+            display: none;
+            width: 90vw;
+            height: 80vh;
+            max-width: 1200px;
+            max-height: 700px;
+            background-color: #1F2937;
+            border-radius: 2rem;
+            padding: 3rem 4rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            border: 1px solid #374151;
+            flex-direction: column;
+            justify-content: center;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        h1 { font-size: 3.75rem; font-weight: 800; color: #ffffff; line-height: 1.1; }
+        h2 { font-size: 2.25rem; font-weight: 700; color: #E5E7EB; margin-bottom: 1.5rem; border-left: 5px solid #10B981; /* Emerald for this chapter */ padding-left: 1rem; }
+        h3 { font-size: 1.5rem; font-weight: 600; color: #9CA3AF; margin-top: 0.5rem; }
+        p, li { font-size: 1.125rem; color: #D1D5DB; line-height: 1.75; }
+        
+        ul { list-style-type: none; padding-left: 0; }
+        li { position: relative; padding-left: 2rem; margin-bottom: 0.75rem; }
+        li::before { content: '→'; position: absolute; left: 0; color: #10B981; font-weight: bold; }
+
+        .controls { margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; width: 90vw; max-width: 1200px; }
+        .nav-button { background-color: #374151; color: #F9FAFB; border: none; padding: 0.75rem 1.5rem; border-radius: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s; text-decoration: none; }
+        .nav-button:hover:not(:disabled) { background-color: #4B5563; }
+        .nav-button:disabled { background-color: #1F2937; color: #4B5563; cursor: not-allowed; }
+
+        .progress-bar { width: 50%; height: 8px; background-color: #374151; border-radius: 4px; overflow: hidden; }
+        .progress { width: 0; height: 100%; background-color: #10B981; transition: width 0.3s ease-in-out; }
+
+        .slide-content { flex-grow: 1; display: flex; align-items: center; gap: 2rem; width: 100%; }
+        .text-content { flex: 1; }
+        .visual-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #11182755; border-radius: 1rem; padding: 1rem; min-height: 300px; position: relative; overflow: hidden;}
+        
+        .action-buttons { position: absolute; top: 1rem; left: 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.5rem; z-index: 10; width: calc(100% - 2rem); }
+        .action-button { background-color: #4B5563; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; border: none; font-size: 0.8rem; text-align: center;}
+        .action-button:hover:not(:disabled) { background-color: #6B7280; }
+        .action-button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .action-input { background-color: #374151; border: 1px solid #4B5563; color: white; border-radius: 0.5rem; padding: 0.5rem; width: 100%; grid-column: span 2; }
+
+
+        /* Linked List Visualization */
+        .ll-viz-container { width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4rem 0 2rem 0; }
+        .ll-viz { display: flex; align-items: center; gap: 10px; height: 100px; padding: 0 1rem; transition: transform 0.4s ease;}
+        .ll-node { display: flex; align-items: center; transition: transform 0.4s ease, opacity 0.4s ease; flex-shrink: 0; }
+        .node-box { width: 60px; height: 60px; background-color: #059669; border: 2px solid #34D399; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 1.25rem; border-radius: 0.5rem 0 0 0.5rem; color: white; transition: background-color 0.3s ease; }
+        .node-next { width: 25px; height: 60px; background-color: #115E59; border: 2px solid #34D399; border-left: none; border-radius: 0 0.5rem 0.5rem 0; position: relative; transition: background-color 0.3s ease;}
+        .node-pointer { color: #34D399; font-size: 2.5rem; line-height: 1; margin-left: 10px; margin-right: 10px; flex-shrink: 0; transition: opacity 0.4s ease; }
+        .ll-null { font-size: 1.2rem; color: #6B7280; font-weight: bold; flex-shrink: 0; }
+        .ll-label { position: absolute; top: 2.5rem; font-weight: bold; text-align: center; color: #34D399; transition: left 0.4s ease; }
+        
+        .ll-node.highlight .node-box { background-color: #FBBF24; border-color: #FDE68A; }
+        .ll-node.highlight .node-next { background-color: #D97706; border-color: #FDE68A; }
+        .ll-node.found .node-box { background-color: #6366F1; border-color: #818CF8; }
+        .ll-node.found .node-next { background-color: #4338CA; border-color: #818CF8; }
+
+        .ll-status { position: absolute; bottom: 1rem; width: calc(100% - 2rem); text-align: center; color: #9CA3AF; background-color: rgba(0,0,0,0.2); padding: 0.5rem; border-radius: 0.5rem; font-size: 0.9rem; transition: opacity 0.3s ease; opacity: 0;}
+        .ll-status.visible { opacity: 1; }
+        
+        /* Doubly LL Viz */
+        .dll-node .node-box { border-radius: 0; }
+        .dll-node .node-prev { width: 25px; height: 60px; background-color: #115E59; border: 2px solid #34D399; border-right: none; border-radius: 0.5rem 0 0 0.5rem; }
+        .dll-node .pointer-rev { transform: scaleX(-1); }
+
+        /* Title Animation */
+        .animated-item { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.6s ease-out forwards; }
+        h1.animated-item { animation-delay: 0.2s; }
+        h3.animated-item { animation-delay: 0.4s; }
+        p.animated-item { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="nav-button" style="position: fixed; top: 20px; left: 20px; z-index: 99;">
+        ← Back to Home
+    </a>
+
+    <!-- Slide 1: Title -->
+    <div class="slide active" data-slide="1">
+        <h1 class="text-emerald-400 animated-item" style="font-size: 4.5rem;">Chapter 3: Linked Lists</h1>
+        <h3 class="mb-4 animated-item">Dynamic & Flexible Structures</h3>
+        <p class="text-2xl mt-8 animated-item">Breaking free from the fixed-size world of arrays with node-based, chain-like data structures.</p>
+        <p class="mt-auto text-gray-400">Eng Nasser Salah | Alpha University</p>
+    </div>
+
+    <!-- Slide 2: Limits of Arrays -->
+     <div class="slide" data-slide="2">
+        <h2>Arrays Have Limits...</h2>
+        <p>Arrays are fast and simple, but they suffer from a major drawback: their size is fixed. If you need more space, you must create a new, larger array and copy everything over. This is inefficient.</p>
+        <ul>
+            <li><strong>The Problem:</strong> What if you don't know how much data you'll need to store in advance?</li>
+            <li><strong>The Solution:</strong> A structure that can grow and shrink dynamically as needed.</li>
+            <li><strong>Linked Lists:</strong> Instead of a contiguous block of memory, a linked list is a chain of individual elements (<strong>nodes</strong>) that can be located anywhere in memory.</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 3: Anatomy of a Linked List -->
+    <div class="slide" data-slide="3">
+        <h2>Anatomy of a Linked List</h2>
+        <div class="slide-content">
+            <div class="text-content">
+                <p>A linked list consists of nodes. Each node contains two pieces of information:</p>
+                <ul>
+                    <li><strong>Data:</strong> The actual value you want to store (e.g., a number, a string).</li>
+                    <li><strong>Next Pointer:</strong> A reference (or "pointer") to the very next node in the chain.</li>
+                </ul>
+                <p class="mt-4">The list is accessed through a single `HEAD` pointer, which points to the first node. The last node in the chain points to `NULL`, signifying the end.</p>
+            </div>
+            <div class="visual-content">
+                <!-- Static visual representation -->
+                <div class="flex items-center">
+                    <div class="text-center mr-4">
+                        <div class="text-lg font-bold text-emerald-400">HEAD</div>
+                        <div class="text-3xl text-emerald-400">↓</div>
+                    </div>
+                    <div class="ll-node">
+                        <div class="node-box">12</div><div class="node-next"></div>
+                    </div>
+                    <div class="node-pointer">→</div>
+                    <div class="ll-node">
+                        <div class="node-box">99</div><div class="node-next"></div>
+                    </div>
+                     <div class="node-pointer">→</div>
+                    <div class="ll-node">
+                        <div class="node-box">37</div><div class="node-next"></div>
+                    </div>
+                     <div class="node-pointer">→</div>
+                     <div class="ll-null">NULL</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Interactive Singly LL -->
+    <div class="slide" data-slide="4">
+        <h2>Interactive Singly Linked List</h2>
+        <div class="visual-content">
+            <div class="action-buttons" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+                <input type="number" id="ll-find-input" class="action-input" placeholder="Value to Find" style="grid-column: span 2;">
+                <button id="ll-find" class="action-button" style="grid-column: span 2;">Find Value</button>
+                <button id="ll-add-head" class="action-button">Add Head</button>
+                <button id="ll-add-tail" class="action-button">Add Tail</button>
+                <button id="ll-remove-head" class="action-button">Remove Head</button>
+                <button id="ll-remove-tail" class="action-button">Remove Tail</button>
+            </div>
+            <div class="ll-viz-container">
+                <div class="ll-viz" id="ll-container"></div>
+            </div>
+            <div id="head-label" class="ll-label" style="display: none;">HEAD ↓</div>
+            <div id="ll-status" class="ll-status"></div>
+        </div>
+    </div>
+    
+   <!-- Slide 5: Arrays vs Linked Lists -->
+    <div class="slide" data-slide="5">
+        <h2>Linked Lists vs. Arrays</h2>
+        <div class="grid grid-cols-2 gap-6 h-full text-center">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-2xl text-emerald-400">Linked Lists</h3>
+                <p class="text-green-300 mt-4">✓ Dynamic Size</p>
+                <p class="text-green-300">✓ Fast Insert/Delete (O(1) if node is known)</p>
+                <p class="text-red-400 mt-8">✗ Slow Access (O(n) traversal)</p>
+                <p class="text-red-400">✗ Memory Overhead (for pointers)</p>
+            </div>
+             <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-2xl text-sky-400">Arrays</h3>
+                <p class="text-green-300 mt-4">✓ Fast Access (O(1) with index)</p>
+                <p class="text-green-300">✓ Less Memory Overhead</p>
+                <p class="text-red-400 mt-8">✗ Fixed Size</p>
+                <p class="text-red-400">✗ Slow Insert/Delete (O(n) shifting)</p>
+            </div>
+            <div class="col-span-2 mt-4"><p><strong>The Trade-off:</strong> Linked lists provide flexibility at the cost of direct access. Arrays provide speed of access at the cost of flexibility.</p></div>
+        </div>
+    </div>
+
+    <!-- Slide 6: Types of Linked Lists -->
+    <div class="slide" data-slide="6">
+        <h2>Types of Linked Lists</h2>
+        <div class="flex flex-col h-full justify-around">
+            <div>
+                <h3 class="text-emerald-400">Singly Linked List</h3>
+                <p>The standard list we've seen. Each node points forward to the next node only.</p>
+                <p class="text-2xl mt-2 font-mono">A → B → C → NULL</p>
+            </div>
+            <div>
+                <h3 class="text-emerald-400">Doubly Linked List</h3>
+                <p>Each node has two pointers: one to the `next` node and one to the `previous` node. This makes traversing backwards easy.</p>
+                <p class="text-2xl mt-2 font-mono">NULL ← A ↔ B ↔ C → NULL</p>
+            </div>
+            <div>
+                <h3 class="text-emerald-400">Circular Linked List</h3>
+                <p>The `next` pointer of the last node points back to the `HEAD` instead of `NULL`, forming a circle.</p>
+                 <p class="text-2xl mt-2 font-mono">A → B → C → (points back to A)</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 7: Interactive Doubly LL -->
+    <div class="slide" data-slide="7">
+        <h2>Interactive Doubly Linked List</h2>
+        <div class="visual-content">
+            <div class="action-buttons" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+                <button id="dll-add-head" class="action-button">Add Head</button>
+                <button id="dll-add-tail" class="action-button">Add Tail</button>
+                <button id="dll-remove-head" class="action-button">Remove Head</button>
+                <button id="dll-remove-tail" class="action-button">Remove Tail</button>
+            </div>
+            <div class="ll-viz-container">
+                <div class="ll-viz" id="dll-container"></div>
+            </div>
+            <div id="dll-head-label" class="ll-label" style="display: none;">HEAD ↓</div>
+            <div id="dll-status" class="ll-status"></div>
+        </div>
+    </div>
+
+    <!-- Slide 8: Use Cases -->
+    <div class="slide" data-slide="8">
+        <h2>Real-World Use Cases</h2>
+        <div class="grid grid-cols-2 gap-8 h-full">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-emerald-400">Music Playlists</h3>
+                <p>Your music player uses a doubly linked list to manage your playlist. `Next` takes you to the next song, and `Previous` takes you to the last. It's easy to insert or remove songs anywhere in the list.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-emerald-400">Browser History</h3>
+                <p>The "forward" and "back" buttons in your web browser are a perfect example of a doubly linked list, letting you navigate through your recently visited pages.</p>
+            </div>
+             <div class="bg-gray-800 p-6 rounded-xl col-span-2">
+                <h3 class="text-xl text-emerald-400">Implementing Other Data Structures</h3>
+                <p>Linked lists are often used as the underlying structure for other data types like stacks and queues because they handle dynamic resizing so elegantly.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 9: Summary -->
+    <div class="slide" data-slide="9">
+        <h2>Summary & Key Takeaways</h2>
+         <ul>
+            <li><strong>Nodes are Key:</strong> Linked lists are made of nodes, each containing data and a pointer to the next node.</li>
+            <li><strong>Dynamic and Flexible:</strong> Their main advantage is the ability to grow and shrink on demand, without needing to be stored in contiguous memory.</li>
+            <li><strong>Traversal is Linear:</strong> Accessing an element requires starting from the `HEAD` and following the pointers, which is an O(n) operation.</li>
+            <li><strong>Choose Wisely:</strong> Use a linked list when you expect frequent insertions and deletions but don't need frequent random access to elements.</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 10: Q&A -->
+    <div class="slide" data-slide="10">
+        <div class="text-center w-full">
+            <h2 class="border-none text-4xl">Q&A and Discussion</h2>
+            <p class="mt-8 text-2xl">When would an array be a much better choice than a linked list, even if you don't know the exact size of your data beforehand?</p>
+            <div class="mt-12">
+                <h3 class="text-2xl text-emerald-400">Coming Up Next...</h3>
+                <p class="text-xl mt-2 text-gray-400">Chapter 4: Trees – Hierarchical Data Structures</p>
+                <a href="chapter4.html" class="nav-button mt-8" style="display: inline-block;">Start Chapter 4</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="prevBtn" class="nav-button">Previous</button>
+        <div class="progress-bar">
+            <div id="progress" class="progress"></div>
+        </div>
+        <button id="nextBtn" class="nav-button">Next</button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        const totalSlides = slides.length;
+        let currentSlide = 0;
+        let isAnimating = false;
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+        // --- Interactive Singly LL Viz Logic ---
+        const llContainer = document.getElementById('ll-container');
+        const headLabel = document.getElementById('head-label');
+        const statusBox = document.getElementById('ll-status');
+        let llNodeCount = 0;
+
+        function setStatus(box, message, duration = 1500) {
+            box.textContent = message;
+            box.classList.add('visible');
+            if (duration > 0) {
+                setTimeout(() => box.classList.remove('visible'), duration);
+            }
+        }
+
+        function createSLLNodeElement(value) {
+            const node = document.createElement('div');
+            node.className = 'll-node';
+            node.dataset.value = value;
+            node.innerHTML = `<div class="node-box">${value}</div><div class="node-next"></div>`;
+            const pointer = document.createElement('div');
+            pointer.className = 'node-pointer';
+            pointer.textContent = '→';
+            return { node, pointer };
+        }
+        
+        function getSLLNodes() { return Array.from(llContainer.querySelectorAll('.ll-node')); }
+
+        function renderLL(container, label, instant = false) {
+            const nodes = Array.from(container.querySelectorAll('.ll-node'));
+            const firstNode = nodes[0];
+            
+            if (firstNode) {
+                label.style.display = 'block';
+                if (instant) label.style.transition = 'none';
+                label.style.left = `${firstNode.offsetLeft + (firstNode.offsetWidth / 2) - 20}px`;
+                if (instant) setTimeout(() => label.style.transition = 'left 0.4s ease', 50);
+            } else {
+                label.style.display = 'none';
+                if (!container.querySelector('.ll-null')) {
+                    const nullEl = document.createElement('div');
+                    nullEl.className = 'll-null';
+                    nullEl.textContent = 'NULL';
+                    container.appendChild(nullEl);
+                }
+            }
+        }
+        
+        async function toggleSLLAnimationLock(lock) {
+            isAnimating = lock;
+            document.querySelectorAll('#ll-add-head, #ll-add-tail, #ll-remove-head, #ll-remove-tail, #ll-find').forEach(btn => btn.disabled = lock);
+        }
+
+        document.getElementById('ll-add-head').addEventListener('click', async () => {
+            if (isAnimating || getSLLNodes().length > 8) return;
+            await toggleSLLAnimationLock(true);
+            
+            llNodeCount++;
+            setStatus(statusBox, `Creating new node with value ${llNodeCount}`);
+            const { node, pointer } = createSLLNodeElement(llNodeCount);
+            
+            node.style.transform = 'translateY(-80px)';
+            node.style.opacity = '0';
+            
+            llContainer.prepend(pointer);
+            llContainer.prepend(node);
+            if (getSLLNodes().length === 1) llContainer.querySelector('.ll-null')?.remove();
+
+            await sleep(50);
+            node.style.transform = 'translateY(0)';
+            node.style.opacity = '1';
+
+            await sleep(400);
+            setStatus(statusBox, `Updating HEAD to point to new node`);
+            node.classList.add('highlight');
+            renderLL(llContainer, headLabel);
+
+            await sleep(1000);
+            node.classList.remove('highlight');
+            setStatus(statusBox, '');
+            await toggleSLLAnimationLock(false);
+        });
+
+        document.getElementById('ll-add-tail').addEventListener('click', async () => {
+            if (isAnimating || getSLLNodes().length > 8) return;
+            await toggleSLLAnimationLock(true);
+            
+            const nodes = getSLLNodes();
+            llNodeCount++;
+            setStatus(statusBox, `Creating new node with value ${llNodeCount}`);
+            const { node, pointer } = createSLLNodeElement(llNodeCount);
+            
+            const nullEl = llContainer.querySelector('.ll-null');
+            if (nodes.length > 0) {
+                llContainer.insertBefore(pointer, nullEl);
+                llContainer.insertBefore(node, pointer);
+            } else {
+                llContainer.prepend(node);
+                nullEl?.remove();
+            }
+
+            node.style.transform = 'translateX(80px)';
+            node.style.opacity = '0';
+            await sleep(50);
+            node.style.transform = 'translateX(0)';
+            node.style.opacity = '1';
+            
+            await sleep(400);
+            renderLL(llContainer, headLabel);
+            setStatus(statusBox, '');
+            await toggleSLLAnimationLock(false);
+        });
+
+        document.getElementById('ll-remove-head').addEventListener('click', async () => {
+            if (isAnimating) return;
+            const head = getSLLNodes()[0];
+            if (!head) return;
+            await toggleSLLAnimationLock(true);
+
+            setStatus(statusBox, `Removing HEAD node`);
+            head.style.transform = 'translateY(80px)';
+            head.style.opacity = '0';
+            const pointerToRemove = head.nextElementSibling;
+            if (pointerToRemove?.classList.contains('node-pointer')) pointerToRemove.style.opacity = '0';
+            
+            await sleep(400);
+            pointerToRemove?.remove();
+            head.remove();
+            renderLL(llContainer, headLabel);
+
+            setStatus(statusBox, '');
+            await toggleSLLAnimationLock(false);
+        });
+
+        document.getElementById('ll-remove-tail').addEventListener('click', async () => {
+            if (isAnimating) return;
+            const nodes = getSLLNodes();
+            if (nodes.length === 0) return;
+            await toggleSLLAnimationLock(true);
+
+            const tail = nodes[nodes.length - 1];
+            setStatus(statusBox, 'Removing TAIL node');
+
+            tail.style.transform = 'translateY(80px)';
+            tail.style.opacity = '0';
+            const pointerToRemove = tail.previousElementSibling;
+            if (pointerToRemove?.classList.contains('node-pointer')) pointerToRemove.style.opacity = '0';
+
+            await sleep(400);
+            pointerToRemove?.remove();
+            tail.remove();
+            renderLL(llContainer, headLabel);
+
+            setStatus(statusBox, '');
+            await toggleSLLAnimationLock(false);
+        });
+
+        document.getElementById('ll-find').addEventListener('click', async () => {
+            const value = parseInt(document.getElementById('ll-find-input').value);
+            if (isNaN(value) || isAnimating) return;
+            await toggleSLLAnimationLock(true);
+            
+            const nodes = getSLLNodes();
+            let foundNode = null;
+
+            for (const node of nodes) {
+                setStatus(statusBox, `Checking node with value ${node.dataset.value}...`);
+                node.classList.add('highlight');
+                await sleep(600);
+                if (parseInt(node.dataset.value) === value) {
+                    foundNode = node;
+                    break;
+                }
+                node.classList.remove('highlight');
+            }
+
+            if (foundNode) {
+                setStatus(statusBox, `Value ${value} found!`);
+                foundNode.classList.remove('highlight');
+                foundNode.classList.add('found');
+                await sleep(2000);
+                foundNode.classList.remove('found');
+            } else {
+                setStatus(statusBox, `Value ${value} not found in the list.`);
+            }
+            
+            document.getElementById('ll-find-input').value = '';
+            setStatus(statusBox, '');
+            await toggleSLLAnimationLock(false);
+        });
+
+        // --- Interactive Doubly LL Viz Logic ---
+        const dllContainer = document.getElementById('dll-container');
+        const dllHeadLabel = document.getElementById('dll-head-label');
+        const dllStatusBox = document.getElementById('dll-status');
+        let dllNodeCount = 0;
+
+        function createDLLNodeElement(value) {
+            const node = document.createElement('div');
+            node.className = 'll-node dll-node';
+            node.innerHTML = `<div class="node-prev"></div><div class="node-box">${value}</div><div class="node-next"></div>`;
+            const pointer = document.createElement('div');
+            pointer.className = 'node-pointer';
+            pointer.innerHTML = '↔';
+            return { node, pointer };
+        }
+
+        function getDLLNodes() { return Array.from(dllContainer.querySelectorAll('.dll-node')); }
+        async function toggleDLLAnimationLock(lock) {
+            isAnimating = lock;
+            document.querySelectorAll('#dll-add-head, #dll-add-tail, #dll-remove-head, #dll-remove-tail').forEach(btn => btn.disabled = lock);
+        }
+
+        document.getElementById('dll-add-head').addEventListener('click', async () => {
+            if (isAnimating || getDLLNodes().length > 6) return;
+            await toggleDLLAnimationLock(true);
+
+            dllNodeCount++;
+            const { node, pointer } = createDLLNodeElement(dllNodeCount);
+            
+            dllContainer.prepend(pointer);
+            dllContainer.prepend(node);
+            if (getDLLNodes().length === 1) dllContainer.querySelector('.ll-null')?.remove();
+            else pointer.style.marginLeft = '-10px';
+
+            renderLL(dllContainer, dllHeadLabel);
+            setStatus(dllStatusBox, `Added ${dllNodeCount} to head.`);
+            await toggleDLLAnimationLock(false);
+        });
+
+        document.getElementById('dll-add-tail').addEventListener('click', async () => {
+            if (isAnimating || getDLLNodes().length > 6) return;
+            await toggleDLLAnimationLock(true);
+
+            dllNodeCount++;
+            const { node, pointer } = createDLLNodeElement(dllNodeCount);
+            const nullEl = dllContainer.querySelector('.ll-null');
+
+            if (getDLLNodes().length > 0) {
+                dllContainer.insertBefore(pointer, nullEl);
+                dllContainer.insertBefore(node, pointer);
+                pointer.style.marginLeft = '-10px';
+            } else {
+                dllContainer.prepend(node);
+                nullEl?.remove();
+            }
+
+            renderLL(dllContainer, dllHeadLabel);
+            setStatus(dllStatusBox, `Added ${dllNodeCount} to tail.`);
+            await toggleDLLAnimationLock(false);
+        });
+
+        document.getElementById('dll-remove-head').addEventListener('click', async () => {
+            if (isAnimating) return;
+            const head = getDLLNodes()[0];
+            if (!head) return;
+            await toggleDLLAnimationLock(true);
+
+            const pointerToRemove = head.nextElementSibling;
+            pointerToRemove?.remove();
+            head.remove();
+
+            renderLL(dllContainer, dllHeadLabel);
+            setStatus(dllStatusBox, `Removed head.`);
+            await toggleDLLAnimationLock(false);
+        });
+
+        document.getElementById('dll-remove-tail').addEventListener('click', async () => {
+            if (isAnimating) return;
+            const nodes = getDLLNodes();
+            if (nodes.length === 0) return;
+            await toggleDLLAnimationLock(true);
+            
+            const tail = nodes[nodes.length - 1];
+            const pointerToRemove = tail.previousElementSibling;
+            pointerToRemove?.remove();
+            tail.remove();
+
+            renderLL(dllContainer, dllHeadLabel);
+            setStatus(dllStatusBox, `Removed tail.`);
+            await toggleDLLAnimationLock(false);
+        });
+
+        // --- Navigation Logic ---
+        function showSlide(index) {
+            slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+            updateControls();
+            updateProgress();
+
+            const currentSlideElement = slides[index];
+            const animatedItems = currentSlideElement.querySelectorAll('.animated-item');
+            animatedItems.forEach(item => {
+                item.style.animation = 'none';
+                item.offsetHeight; /* trigger reflow */
+                item.style.animation = null; 
+            });
+
+            if (slides[index].dataset.slide === '4') {
+                 llNodeCount = 0;
+                 llContainer.innerHTML = '';
+                 renderLL(llContainer, headLabel, true);
+                 setStatus(statusBox, 'Add or remove nodes to see the list in action.', 0);
+            }
+            if (slides[index].dataset.slide === '7') {
+                 dllNodeCount = 0;
+                 dllContainer.innerHTML = '';
+                 renderLL(dllContainer, dllHeadLabel, true);
+                 setStatus(dllStatusBox, 'This demonstrates a doubly linked list.', 0);
+            }
+        }
+
+        function updateControls() {
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+        }
+        
+        function updateProgress() {
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            progress.style.width = `${progressPercent}%`;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextBtn.click();
+            } else if (e.key === 'ArrowLeft') {
+                prevBtn.click();
+            }
+        });
+
+        showSlide(currentSlide);
+    </script>
+
+</body>
+</html>
+

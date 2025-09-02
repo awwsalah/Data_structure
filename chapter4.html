@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 4: Trees – Hierarchical Data Structures</title>
+    <link rel="shortcut icon" href="images/favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            color: #F9FAFB;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide {
+            display: none;
+            width: 90vw;
+            height: 80vh;
+            max-width: 1200px;
+            max-height: 700px;
+            background-color: #1F2937;
+            border-radius: 2rem;
+            padding: 3rem 4rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            border: 1px solid #374151;
+            flex-direction: column;
+            justify-content: center;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .slide.active { display: flex; opacity: 1; transform: scale(1); }
+
+        h1 { font-size: 3.75rem; font-weight: 800; color: #ffffff; line-height: 1.1; }
+        h2 { font-size: 2.25rem; font-weight: 700; color: #E5E7EB; margin-bottom: 1.5rem; border-left: 5px solid #F59E0B; /* Amber for this chapter */ padding-left: 1rem; }
+        h3 { font-size: 1.5rem; font-weight: 600; color: #9CA3AF; margin-top: 0.5rem; }
+        p, li { font-size: 1.125rem; color: #D1D5DB; line-height: 1.75; }
+        
+        ul { list-style-type: none; padding-left: 0; }
+        li { position: relative; padding-left: 2rem; margin-bottom: 0.75rem; }
+        li::before { content: '→'; position: absolute; left: 0; color: #F59E0B; font-weight: bold; }
+
+        .controls { margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; width: 90vw; max-width: 1200px; }
+        .nav-button { background-color: #374151; color: #F9FAFB; border: none; padding: 0.75rem 1.5rem; border-radius: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s; text-decoration: none; }
+        .nav-button:hover:not(:disabled) { background-color: #4B5563; }
+        .nav-button:disabled { background-color: #1F2937; color: #4B5563; cursor: not-allowed; }
+
+        .progress-bar { width: 50%; height: 8px; background-color: #374151; border-radius: 4px; overflow: hidden; }
+        .progress { width: 0; height: 100%; background-color: #F59E0B; transition: width 0.3s ease-in-out; }
+
+        .slide-content { flex-grow: 1; display: flex; align-items: center; gap: 2rem; width: 100%; }
+        .text-content { flex: 1; }
+
+        /* Tree Visualization */
+        .visual-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #11182755; border-radius: 1rem; padding: 1rem; min-height: 300px; position: relative; overflow: hidden;}
+        .action-buttons { position: absolute; top: 1rem; left: 1rem; display: flex; gap: 0.5rem; z-index: 10; align-items: center; }
+        .action-button { background-color: #4B5563; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; border: none; font-size: 0.9rem; text-align: center;}
+        .action-button:hover:not(:disabled) { background-color: #6B7280; }
+        .action-button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .action-input { background-color: #374151; border: 1px solid #4B5563; color: white; border-radius: 0.5rem; padding: 0.5rem; width: 80px; }
+
+        .tree-viz-container { width: 100%; height: 100%; position: relative; }
+        .tree-node {
+            position: absolute;
+            width: 50px; height: 50px;
+            background-color: #D97706; border: 2px solid #FBBF24;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; font-size: 1.2rem;
+            color: white;
+            transition: transform 0.5s ease, opacity 0.5s ease, left 0.5s ease, top 0.5s ease, background-color 0.3s ease;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+        }
+        .tree-node.visible { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        .tree-node.highlight { background-color: #10B981; border-color: #34D399; } /* Green highlight */
+        .tree-node.found { background-color: #6366F1; border-color: #818CF8; } /* Indigo found */
+        .tree-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        .tree-edge { stroke: #4B5563; stroke-width: 2; transition: d 0.5s ease; }
+
+        .tree-status { position: absolute; bottom: 1rem; width: calc(100% - 2rem); text-align: center; color: #9CA3AF; background-color: rgba(0,0,0,0.2); padding: 0.5rem; border-radius: 0.5rem; font-size: 0.9rem; transition: opacity 0.3s ease; opacity: 0;}
+        .tree-status.visible { opacity: 1; }
+        
+        /* Traversal Viz */
+        .traversal-viz .tree-node { width: 40px; height: 40px; font-size: 1rem; }
+        .traversal-output-container {
+            position: absolute;
+            bottom: 1rem;
+            width: calc(100% - 2rem);
+            background-color: rgba(0,0,0,0.3);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+        }
+        .traversal-output-label { font-size: 0.9rem; color: #9CA3AF; margin-bottom: 0.5rem; }
+        .traversal-output {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.25rem;
+            color: #FBBF24;
+            min-height: 30px;
+        }
+        .traversal-output span {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        /* Title Animation */
+        .animated-item { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.6s ease-out forwards; }
+        h1.animated-item { animation-delay: 0.2s; }
+        h3.animated-item { animation-delay: 0.4s; }
+        p.animated-item { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="nav-button" style="position: fixed; top: 20px; left: 20px; z-index: 99;">
+        ← Back to Home
+    </a>
+
+    <!-- Slide 1: Title -->
+    <div class="slide active" data-slide="1">
+        <h1 class="text-amber-400 animated-item" style="font-size: 4.5rem;">Chapter 4: Trees</h1>
+        <h3 class="mb-4 animated-item">Hierarchical Data Structures</h3>
+        <p class="text-2xl mt-8 animated-item">Moving beyond linear sequences to represent data with parent-child relationships, like a family tree or a file system.</p>
+        <p class="mt-auto text-gray-400">Eng Nasser Salah | Alpha University</p>
+    </div>
+
+    <!-- Slide 2: Why Trees? -->
+    <div class="slide" data-slide="2">
+        <h2>From Linear to Hierarchical</h2>
+        <p>Arrays and Linked Lists store data in a linear order. But what about data that has a natural hierarchy?</p>
+        <ul>
+            <li><strong>File Systems:</strong> Folders can contain files and other folders.</li>
+            <li><strong>Company Structure:</strong> A CEO has managers, who have team leads, who have employees.</li>
+            <li><strong>HTML DOM:</strong> An `<html>` tag contains a `<body>` tag, which contains `<div>` and `<p>` tags.</li>
+        </ul>
+        <p class="mt-4">Trees are the perfect data structure for representing these kinds of relationships, enabling powerful new ways to organize and search for data.</p>
+    </div>
+
+    <!-- Slide 3: Anatomy of a Tree -->
+    <div class="slide" data-slide="3">
+        <h2>Anatomy of a Tree</h2>
+        <div class="flex-grow mt-4 slide-content">
+            <div class="text-content">
+                <p>Trees are composed of nodes connected by edges. Here's the essential vocabulary:</p>
+                <ul>
+                    <li><strong>Root:</strong> The single top-most node in the tree.</li>
+                    <li><strong>Parent:</strong> A node that has a node below it.</li>
+                    <li><strong>Child:</strong> A node that has a node above it.</li>
+                    <li><strong>Leaf:</strong> A node with no children. The "end" of a branch.</li>
+                    <li><strong>Subtree:</strong> A tree consisting of a node and all of its descendants.</li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                 <svg width="100%" height="100%" viewBox="0 0 400 300">
+                    <!-- Edges -->
+                    <line x1="200" y1="50" x2="100" y2="120" stroke="#4B5563" stroke-width="2"></line>
+                    <line x1="200" y1="50" x2="300" y2="120" stroke="#4B5563" stroke-width="2"></line>
+                    <line x1="100" y1="140" x2="50" y2="210" stroke="#4B5563" stroke-width="2"></line>
+                    <line x1="100" y1="140" x2="150" y2="210" stroke="#4B5563" stroke-width="2"></line>
+
+                    <!-- Nodes -->
+                    <circle cx="200" cy="40" r="20" fill="#D97706"></circle>
+                    <text x="200" y="45" fill="white" text-anchor="middle" font-size="16">A</text>
+                    <circle cx="100" cy="130" r="20" fill="#D97706"></circle>
+                    <text x="100" y="135" fill="white" text-anchor="middle" font-size="16">B</text>
+                    <circle cx="300" cy="130" r="20" fill="#D97706"></circle>
+                    <text x="300" y="135" fill="white" text-anchor="middle" font-size="16">C</text>
+                    <circle cx="50" cy="220" r="20" fill="#D97706"></circle>
+                    <text x="50" y="225" fill="white" text-anchor="middle" font-size="16">D</text>
+                    <circle cx="150" cy="220" r="20" fill="#D97706"></circle>
+                    <text x="150" y="225" fill="white" text-anchor="middle" font-size="16">E</text>
+                    
+                    <!-- Labels -->
+                    <text x="200" y="15" fill="#F59E0B" text-anchor="middle" font-weight="bold">Root</text>
+                    <text x="100" y="105" fill="#9CA3AF" text-anchor="middle" font-size="12">Parent of D, E</text>
+                    <text x="50" y="255" fill="#9CA3AF" text-anchor="middle" font-size="12">Child / Leaf</text>
+                    <text x="300" y="165" fill="#9CA3AF" text-anchor="middle" font-size="12">Leaf Node</text>
+                    <text x="150" y="255" fill="#9CA3AF" text-anchor="middle" font-size="12">Child / Leaf</text>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Binary Trees -->
+    <div class="slide" data-slide="4">
+        <h2>Binary Trees</h2>
+        <p>A binary tree is a specific type of tree where every node has **at most two children**, referred to as the `left` child and the `right` child.</p>
+        <h3 class="text-amber-400 mt-8">The Binary Search Tree (BST)</h3>
+        <p>A BST is a binary tree with a special rule that makes searching incredibly efficient:</p>
+        <ul>
+            <li>For any given node, all values in its **left** subtree are **less than** the node's value.</li>
+            <li>For any given node, all values in its **right** subtree are **greater than** the node's value.</li>
+        </ul>
+        <p class="mt-4">This property allows us to discard half of the remaining tree at every step of a search, achieving O(log n) search time in a balanced tree.</p>
+    </div>
+
+    <!-- Slide 5: Interactive BST -->
+    <div class="slide" data-slide="5">
+        <h2>Interactive Binary Search Tree</h2>
+        <div class="visual-content">
+            <div class="action-buttons">
+                <input type="number" id="tree-input" class="action-input" placeholder="Val">
+                <button id="tree-insert" class="action-button">Insert</button>
+                <button id="tree-search" class="action-button">Search</button>
+                <button id="tree-delete" class="action-button">Delete</button>
+            </div>
+            <div class="tree-viz-container" id="tree-container">
+                <svg class="tree-svg" id="tree-svg"></svg>
+            </div>
+            <div id="tree-status" class="tree-status">Enter a number and click Insert or Search.</div>
+        </div>
+    </div>
+
+    <!-- Slide 6: Tree Traversal -->
+    <div class="slide" data-slide="6">
+        <h2>Tree Traversal Methods</h2>
+        <p>Traversal is the process of visiting (e.g., printing) every node in a tree. The order is crucial.</p>
+        <div class="grid grid-cols-3 gap-6 h-full mt-4">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">In-Order</h3>
+                <p class="font-mono text-lg">(Left, Root, Right)</p>
+                <p class="mt-2">Visits the left subtree, then the root, then the right subtree. For a BST, this produces a sorted list of values.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">Pre-Order</h3>
+                <p class="font-mono text-lg">(Root, Left, Right)</p>
+                <p class="mt-2">Useful for creating a copy of a tree, as it preserves the original structure.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">Post-Order</h3>
+                <p class="font-mono text-lg">(Left, Right, Root)</p>
+                <p class="mt-2">Useful for deleting nodes from a tree, as you delete children before their parent.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 7: Interactive Traversal -->
+    <div class="slide" data-slide="7">
+        <h2>Interactive Traversal</h2>
+        <div class="visual-content traversal-viz">
+            <div class="action-buttons" style="left: 50%; transform: translateX(-50%);">
+                <button id="traverse-inorder" class="action-button">Animate In-Order</button>
+                <button id="traverse-preorder" class="action-button">Animate Pre-Order</button>
+                <button id="traverse-postorder" class="action-button">Animate Post-Order</button>
+            </div>
+            <div class="tree-viz-container" id="traversal-tree-container"></div>
+            <div class="traversal-output-container">
+                <div class="traversal-output-label">Traversal Order:</div>
+                <div class="traversal-output" id="traversal-output"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 8: Balanced vs. Unbalanced -->
+    <div class="slide" data-slide="8">
+        <h2>The Importance of Balance</h2>
+        <p class="text-center">The O(log n) efficiency of a BST depends on it being reasonably balanced. If not, its performance degrades significantly.</p>
+        
+        <div class="grid grid-cols-2 gap-8 flex-grow mt-6 items-start">
+            <!-- Column 1: Balanced Tree -->
+            <div class="bg-gray-800 p-4 rounded-xl flex flex-col items-center h-full">
+                <h3 class="text-xl text-green-400">Balanced Tree: O(log n)</h3>
+                <p class="text-sm text-gray-400 mb-4">e.g., Inserting [8, 3, 10, 1, 6, 14, 13]</p>
+                <div class="flex-grow w-full">
+                    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Edges -->
+                        <line x1="150" y1="30" x2="75" y2="80" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="150" y1="30" x2="225" y2="80" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="75" y1="80" x2="40" y2="130" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="75" y1="80" x2="110" y2="130" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="225" y1="80" x2="260" y2="130" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="260" y1="130" x2="225" y2="180" stroke="#4B5563" stroke-width="2"/>
+                        <!-- Nodes -->
+                        <circle cx="150" cy="30" r="18" fill="#10B981"/><text x="150" y="35" fill="white" text-anchor="middle" font-size="14">8</text>
+                        <circle cx="75" cy="80" r="18" fill="#10B981"/><text x="75" y="85" fill="white" text-anchor="middle" font-size="14">3</text>
+                        <circle cx="225" cy="80" r="18" fill="#10B981"/><text x="225" y="85" fill="white" text-anchor="middle" font-size="14">10</text>
+                        <circle cx="40" cy="130" r="18" fill="#10B981"/><text x="40" y="135" fill="white" text-anchor="middle" font-size="14">1</text>
+                        <circle cx="110" cy="130" r="18" fill="#10B981"/><text x="110" y="135" fill="white" text-anchor="middle" font-size="14">6</text>
+                        <circle cx="260" cy="130" r="18" fill="#10B981"/><text x="260" y="135" fill="white" text-anchor="middle" font-size="14">14</text>
+                        <circle cx="225" cy="180" r="18" fill="#10B981"/><text x="225" y="185" fill="white" text-anchor="middle" font-size="14">13</text>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Column 2: Unbalanced Tree -->
+            <div class="bg-gray-800 p-4 rounded-xl flex flex-col items-center h-full">
+                <h3 class="text-xl text-red-400">Unbalanced Tree: O(n)</h3>
+                <p class="text-sm text-gray-400 mb-4">e.g., Inserting [10, 20, 30, 40, 50]</p>
+                <div class="flex-grow w-full">
+                    <svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Edges -->
+                        <line x1="50" y1="30" x2="100" y2="80" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="100" y1="80" x2="150" y2="130" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="150" y1="130" x2="200" y2="180" stroke="#4B5563" stroke-width="2"/>
+                        <line x1="200" y1="180" x2="250" y2="230" stroke="#4B5563" stroke-width="2"/>
+                        <!-- Nodes -->
+                        <circle cx="50" cy="30" r="18" fill="#EF4444"/><text x="50" y="35" fill="white" text-anchor="middle" font-size="14">10</text>
+                        <circle cx="100" cy="80" r="18" fill="#EF4444"/><text x="100" y="85" fill="white" text-anchor="middle" font-size="14">20</text>
+                        <circle cx="150" cy="130" r="18" fill="#EF4444"/><text x="150" y="135" fill="white" text-anchor="middle" font-size="14">30</text>
+                        <circle cx="200" cy="180" r="18" fill="#EF4444"/><text x="200" y="185" fill="white" text-anchor="middle" font-size="14">40</text>
+                        <circle cx="250" cy="230" r="18" fill="#EF4444"/><text x="250" y="235" fill="white" text-anchor="middle" font-size="14">50</text>
+                </div>
+            </div>
+        </div>
+        <p class="text-center mt-auto text-gray-400">An unbalanced tree effectively becomes a linked list, losing its search advantage. Self-balancing trees (like AVL or Red-Black trees) automatically restructure to maintain balance.</p>
+    </div>
+
+    <!-- Slide 9: Real-World Use Cases -->
+    <div class="slide" data-slide="9">
+        <h2>Where Trees Grow in the Wild</h2>
+        <div class="grid grid-cols-2 gap-8 h-full">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">Database Indexing</h3>
+                <p>Databases use complex trees (like B-Trees) to index rows. This allows them to find a specific record out of billions in milliseconds without scanning the entire table.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">The DOM in Your Browser</h3>
+                <p>The Document Object Model (DOM) represents an HTML page as a tree. JavaScript interacts with this tree to dynamically change the content and style of a webpage.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">AI & Decision Making</h3>
+                <p>Decision trees are a fundamental component of machine learning. They are used to model decisions and their possible consequences, like a flowchart.</p>
+            </div>
+             <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-amber-400">File Systems</h3>
+                <p>Your computer's directory structure is a classic tree. The root directory (`/` or `C:`) is the root, and folders are nodes that can contain files (leaves) or other folders.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 10: Summary -->
+    <div class="slide" data-slide="10">
+        <h2>Summary & Key Takeaways</h2>
+         <ul>
+            <li><strong>Hierarchical Power:</strong> Trees are essential for representing data with parent-child relationships, which linear structures cannot do effectively.</li>
+            <li><strong>Binary Search Trees (BSTs):</strong> By enforcing the rule (left < root < right), BSTs provide logarithmic O(log n) search, insertion, and deletion times in balanced cases.</li>
+            <li><strong>Balance is Key:</strong> The performance of a BST degrades to O(n) if it becomes unbalanced. Self-balancing trees solve this problem.</li>
+            <li><strong>Traversal Order Matters:</strong> In-Order, Pre-Order, and Post-Order traversals provide different ways to process tree data, each with specific use cases.</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 11: Q&A -->
+    <div class="slide" data-slide="11">
+        <div class="text-center w-full">
+            <h2 class="border-none text-4xl">Discussion</h2>
+            <p class="mt-8 text-2xl">How are trees used in routing algorithms for computer networks, like the internet's OSPF protocol?</p>
+            <div class="mt-12">
+                <h3 class="text-2xl text-amber-400">Coming Up Next...</h3>
+                <p class="text-xl mt-2 text-gray-400">Chapter 5: Hash Tables – The Ultimate Index</p>
+                <a href="chapter5.html" class="nav-button mt-8" style="display: inline-block;">Start Chapter 5</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="prevBtn" class="nav-button">Previous</button>
+        <div class="progress-bar">
+            <div id="progress" class="progress"></div>
+        </div>
+        <button id="nextBtn" class="nav-button">Next</button>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        const totalSlides = slides.length;
+        let currentSlide = 0;
+
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+        let isAnimating = false;
+
+        // --- Interactive BST Viz Logic ---
+        const treeContainer = document.getElementById('tree-container');
+        const treeSvg = document.getElementById('tree-svg');
+        const treeInput = document.getElementById('tree-input');
+        const statusBox = document.getElementById('tree-status');
+        let bstRoot = null;
+        
+        function setStatus(message, duration = 2000) {
+            statusBox.textContent = message;
+            statusBox.classList.add('visible');
+            if (duration > 0) {
+                setTimeout(() => statusBox.classList.remove('visible'), duration);
+            }
+        }
+
+        class TreeNode {
+            constructor(value) {
+                this.value = value;
+                this.left = null;
+                this.right = null;
+                this.element = null;
+                this.parent = null;
+            }
+        }
+        
+        async function toggleAnimationLock(lock) {
+            isAnimating = lock;
+            document.getElementById('tree-insert').disabled = lock;
+            document.getElementById('tree-search').disabled = lock;
+            document.getElementById('tree-delete').disabled = lock;
+            treeInput.disabled = lock;
+        }
+
+        function insertNode(root, value) {
+            const newNode = new TreeNode(value);
+            if (root === null) return { root: newNode, node: newNode, path: [] };
+            
+            let current = root;
+            const path = [];
+            while (true) {
+                path.push(current);
+                if (value === current.value) return { root, node: null, path: path }; // Duplicate
+                if (value < current.value) {
+                    if (current.left === null) {
+                        current.left = newNode;
+                        newNode.parent = current;
+                        path.push(newNode);
+                        return { root, node: newNode, path: path };
+                    }
+                    current = current.left;
+                } else {
+                    if (current.right === null) {
+                        current.right = newNode;
+                        newNode.parent = current;
+                        path.push(newNode);
+                        return { root, node: newNode, path: path };
+                    }
+                    current = current.right;
+                }
+            }
+        }
+        
+        function searchNode(root, value) {
+            let current = root;
+            const path = [];
+            while (current !== null) {
+                path.push(current);
+                if (value === current.value) return { found: true, path: path };
+                current = value < current.value ? current.left : current.right;
+            }
+            return { found: false, path: path };
+        }
+
+        function findMin(node) {
+            while (node.left !== null) node = node.left;
+            return node;
+        }
+
+        function deleteNode(root, value) {
+            if (root === null) return root;
+
+            if (value < root.value) {
+                root.left = deleteNode(root.left, value);
+            } else if (value > root.value) {
+                root.right = deleteNode(root.right, value);
+            } else {
+                // Node to be deleted found
+                if (root.left === null) return root.right;
+                if (root.right === null) return root.left;
+
+                // Node with two children
+                let temp = findMin(root.right);
+                root.value = temp.value;
+                root.right = deleteNode(root.right, temp.value);
+            }
+            return root;
+        }
+
+
+        function redrawTree(container, svg, root) {
+            container.querySelectorAll('.tree-node').forEach(n => n.remove());
+            svg.innerHTML = '';
+            if (!root) return;
+
+            const queue = [{ node: root, level: 0, x: 50 }];
+            
+            while(queue.length > 0) {
+                const { node, level, x } = queue.shift();
+                
+                node.x = x;
+                node.y = level * 20 + 10;
+
+                const element = document.createElement('div');
+                element.className = 'tree-node';
+                element.textContent = node.value;
+                element.style.left = `${node.x}%`;
+                element.style.top = `${node.y}%`;
+                node.element = element;
+                container.appendChild(element);
+
+                const hSpacing = 25 / Math.pow(1.8, level);
+                if(node.left) {
+                    node.left.parent = node;
+                    queue.push({ node: node.left, level: level + 1, x: x - hSpacing });
+                }
+                if(node.right) {
+                    node.right.parent = node;
+                    queue.push({ node: node.right, level: level + 1, x: x + hSpacing });
+                }
+
+                if (node.parent) {
+                    const edge = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    edge.setAttribute('x1', `${node.parent.x}%`);
+                    edge.setAttribute('y1', `${node.parent.y}%`);
+                    edge.setAttribute('x2', `${node.x}%`);
+                    edge.setAttribute('y2', `${node.y}%`);
+                    edge.setAttribute('class', 'tree-edge');
+                    svg.appendChild(edge);
+                }
+                 setTimeout(() => element.classList.add('visible'), 50);
+            }
+        }
+        
+        document.getElementById('tree-insert').addEventListener('click', async () => {
+            const value = parseInt(treeInput.value);
+            if (isNaN(value) || isAnimating) return;
+            await toggleAnimationLock(true);
+
+            const { root, node, path } = insertNode(bstRoot, value);
+            bstRoot = root;
+
+            for (const pathNode of path) {
+                if (pathNode.element) {
+                    setStatus(`Comparing with ${pathNode.value}...`);
+                    pathNode.element.classList.add('highlight');
+                    await sleep(600);
+                    pathNode.element.classList.remove('highlight');
+                }
+            }
+
+            if (node) {
+                 setStatus(`Value ${value} inserted.`);
+                 redrawTree(treeContainer, treeSvg, bstRoot);
+            } else {
+                setStatus(`Value ${path[path.length-1].value} already exists!`, 2500);
+            }
+            
+            treeInput.value = '';
+            await toggleAnimationLock(false);
+        });
+        
+        document.getElementById('tree-search').addEventListener('click', async () => {
+            const value = parseInt(treeInput.value);
+            if (isNaN(value) || isAnimating || !bstRoot) return;
+            await toggleAnimationLock(true);
+
+            const { found, path } = searchNode(bstRoot, value);
+
+            for (const pathNode of path) {
+                setStatus(`Comparing with ${pathNode.value}...`);
+                pathNode.element.classList.add('highlight');
+                await sleep(600);
+                pathNode.element.classList.remove('highlight');
+            }
+            
+            if (found) {
+                setStatus(`Value ${value} found!`);
+            } else {
+                setStatus(`Value ${value} not found.`);
+            }
+            
+            treeInput.value = '';
+            await toggleAnimationLock(false);
+        });
+
+        document.getElementById('tree-delete').addEventListener('click', async () => {
+            const value = parseInt(treeInput.value);
+            if (isNaN(value) || isAnimating || !bstRoot) return;
+            await toggleAnimationLock(true);
+
+            const { found, path } = searchNode(bstRoot, value);
+            
+            for (const pathNode of path) {
+                setStatus(`Searching for ${value}...`);
+                pathNode.element.classList.add('highlight');
+                await sleep(600);
+                pathNode.element.classList.remove('highlight');
+            }
+
+            if(found) {
+                setStatus(`Value ${value} found. Deleting...`);
+                await sleep(800);
+                bstRoot = deleteNode(bstRoot, value);
+                redrawTree(treeContainer, treeSvg, bstRoot);
+                setStatus(`Value ${value} deleted.`);
+            } else {
+                setStatus(`Value ${value} not in tree.`);
+            }
+            
+            treeInput.value = '';
+            await toggleAnimationLock(false);
+        });
+
+        // --- Interactive Traversal Logic ---
+        const traversalContainer = document.getElementById('traversal-tree-container');
+        const traversalOutput = document.getElementById('traversal-output');
+        let traversalAnimating = false;
+        
+        function setupTraversalTree() {
+            let root = new TreeNode(8);
+            [3, 10, 1, 6, 14, 4, 7, 13].forEach(val => insertNode(root, val));
+            
+            const nodes = [];
+            function buildNodeList(node) {
+                if(!node) return;
+                nodes.push(node);
+                buildNodeList(node.left);
+                buildNodeList(node.right);
+            }
+            buildNodeList(root);
+
+            redrawTree(traversalContainer, document.createElementNS('http://www.w3.org/2000/svg', 'svg'), root);
+            return { root, nodes };
+        }
+        
+        async function animateTraversal(order) {
+            if (traversalAnimating) return;
+            traversalAnimating = true;
+
+            const { root, nodes } = setupTraversalTree();
+            traversalOutput.innerHTML = '';
+            
+            const traversalOrder = [];
+            if (order === 'inorder') (function inOrder(node) { if(node) { inOrder(node.left); traversalOrder.push(node); inOrder(node.right); } })(root);
+            if (order === 'preorder') (function preOrder(node) { if(node) { traversalOrder.push(node); preOrder(node.left); preOrder(node.right); } })(root);
+            if (order === 'postorder') (function postOrder(node) { if(node) { postOrder(node.left); postOrder(node.right); traversalOrder.push(node); } })(root);
+
+            nodes.forEach(n => n.element.classList.remove('highlight'));
+            
+            for (const node of traversalOrder) {
+                node.element.classList.add('highlight');
+                await sleep(500);
+
+                const span = document.createElement('span');
+                span.textContent = node.value;
+                traversalOutput.appendChild(span);
+                await sleep(50);
+                span.style.opacity = '1';
+                span.style.transform = 'translateY(0)';
+
+                await sleep(500);
+                node.element.classList.remove('highlight');
+            }
+            traversalAnimating = false;
+        }
+
+        document.getElementById('traverse-inorder').addEventListener('click', () => animateTraversal('inorder'));
+        document.getElementById('traverse-preorder').addEventListener('click', () => animateTraversal('preorder'));
+        document.getElementById('traverse-postorder').addEventListener('click', () => animateTraversal('postorder'));
+
+
+        // --- Navigation Logic ---
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+            updateControls();
+            updateProgress();
+            
+            const currentSlideElement = slides[index];
+            const animatedItems = currentSlideElement.querySelectorAll('.animated-item');
+            animatedItems.forEach(item => {
+                item.style.animation = 'none';
+                item.offsetHeight; /* trigger reflow */
+                item.style.animation = null; 
+            });
+            
+            if(slides[index].dataset.slide === '5') { // Interactive BST
+                 bstRoot = null;
+                 redrawTree(treeContainer, treeSvg, bstRoot);
+                 setStatus('Enter a number to build the tree.', 0);
+            }
+            if(slides[index].dataset.slide === '7') { // Interactive Traversal
+                setupTraversalTree();
+                traversalOutput.innerHTML = '';
+            }
+        }
+
+        function updateControls() {
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+        }
+        
+        function updateProgress() {
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            progress.style.width = `${progressPercent}%`;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextBtn.click();
+            } else if (e.key === 'ArrowLeft') {
+                prevBtn.click();
+            }
+        });
+
+        showSlide(currentSlide);
+    </script>
+
+</body>
+</html>
+
+

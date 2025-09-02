@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 1: Arrays & Strings – The Foundation Layer</title>
+    <link rel="shortcut icon" href="images/favicon.png" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            color: #F9FAFB;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide {
+            display: none;
+            width: 90vw;
+            height: 80vh;
+            max-width: 1200px;
+            max-height: 700px;
+            background-color: #1F2937;
+            border-radius: 2rem;
+            padding: 3rem 4rem;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            border: 1px solid #374151;
+            flex-direction: column;
+            justify-content: center;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        h1 {
+            font-size: 3.75rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        h2 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #E5E7EB;
+            margin-bottom: 1.5rem;
+            border-left: 5px solid #38BDF8;
+            padding-left: 1rem;
+        }
+        
+        h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #9CA3AF;
+            margin-top: 0.5rem;
+        }
+
+        p, li {
+            font-size: 1.125rem;
+            color: #D1D5DB;
+            line-height: 1.75;
+        }
+        
+        ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        li {
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #38BDF8;
+            font-weight: bold;
+        }
+
+        .code-block {
+            background-color: #111827;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            color: #A5B4FC;
+            white-space: pre-wrap;
+            margin-top: 1rem;
+        }
+
+        .controls {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90vw;
+            max-width: 1200px;
+        }
+
+        .nav-button {
+            background-color: #374151;
+            color: #F9FAFB;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .nav-button:hover {
+            background-color: #4B5563;
+        }
+        
+        .nav-button:disabled {
+            background-color: #1F2937;
+            color: #4B5563;
+            cursor: not-allowed;
+        }
+
+        .progress-bar {
+            width: 50%;
+            height: 8px;
+            background-color: #374151;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress {
+            width: 0;
+            height: 100%;
+            background-color: #38BDF8;
+            transition: width 0.3s ease-in-out;
+        }
+
+        .slide-content {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            width: 100%;
+        }
+
+        .text-content {
+            flex: 1;
+        }
+        
+        .visual-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #11182755;
+            border-radius: 1rem;
+            padding: 2rem;
+            min-height: 300px;
+        }
+        
+        .memory-blocks { display: flex; gap: 4px; }
+        .memory-block { width: 50px; height: 50px; background-color: #374151; border: 1px solid #4B5563; display: flex; justify-content: center; align-items: center; font-weight: bold; border-radius: 4px; position: relative; }
+        .memory-block .index { position: absolute; bottom: -20px; font-size: 0.8rem; color: #9CA3AF; }
+
+        .sorting-viz { display: flex; align-items: flex-end; gap: 4px; height: 150px; }
+        .sort-bar { background-color: #38BDF8; width: 20px; border-radius: 4px 4px 0 0; transition: height 0.3s ease, background-color 0.3s ease; }
+    
+        .sort-bar.comparing {
+            background-color: #FBBF24; /* Amber 400 */
+        }
+        .sort-bar.swapping {
+            background-color: #F87171; /* Red 400 */
+        }
+        .sort-bar.sorted {
+            background-color: #4ADE80; /* Green 400 */
+        }
+        .replay-button {
+            position: absolute;
+            bottom: 3rem;
+            right: 5rem;
+            background-color: #4B5563;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            z-index: 10;
+            transition: background-color 0.2s;
+        }
+        .replay-button:hover {
+            background-color: #6B7280;
+        }
+
+        /* Light mode styles */
+        body.light-mode {
+            background-color: #F9FAFB;
+            color: #111827;
+        }
+
+        .light-mode .slide {
+            background-color: #ffffff;
+            border: 1px solid #E5E7EB;
+            color: #1F2937;
+        }
+
+        .light-mode h1, .light-mode h2, .light-mode h3 {
+            color: #111827;
+        }
+
+        .light-mode p, .light-mode li {
+            color: #374151;
+        }
+
+        .light-mode .code-block, .light-mode .visual-content {
+            background-color: #F3F4F6;
+            color: #111827;
+        }
+
+        .light-mode .nav-button {
+            background-color: #E5E7EB;
+            color: #1F2937;
+        }
+
+        .light-mode .nav-button:hover {
+            background-color: #D1D5DB;
+        }
+
+        .light-mode .bg-gray-800 {
+            background-color: #F3F4F6;
+        }
+
+        .light-mode .bg-green-900\/50 {
+            background-color: rgba(236, 253, 245, 1); /* green-50 with opacity */
+        }
+
+        .light-mode .border-green-500 {
+            border-color: #22c55e;
+        }
+
+        .light-mode .text-green-400 {
+            color: #22c55e;
+        }
+
+        .light-mode .bg-red-900\/50 {
+            background-color: rgba(254, 242, 242, 1); /* red-50 with opacity */
+        }
+        
+        .light-mode .border-red-500 {
+            border-color: #ef4444;
+        }
+
+        .light-mode .text-red-400 {
+            color: #ef4444;
+        }
+
+        .light-mode .text-sky-400 {
+            color: #38bdf8;
+        }
+        
+        .light-mode .text-gray-400 {
+            color: #9ca3af;
+        }
+
+        /* Title Animation */
+        .animated-item {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        h1.animated-item { animation-delay: 0.2s; }
+        h3.animated-item { animation-delay: 0.4s; }
+        p.animated-item { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="nav-button" style="position: fixed; top: 20px; left: 20px; z-index: 99;">
+        ← Back to Home
+    </a>
+
+    <!-- Slide 1 -->
+    <div class="slide active" data-slide="1">
+        <h1 class="text-sky-400 animated-item" style="font-size: 4.5rem;">Chapter 1: Arrays & Strings</h1>
+        <h3 class="mb-4 animated-item">The Foundation Layer of Data Structures</h3>
+        <p class="text-2xl mt-8 animated-item">From memory blocks to algorithms: building the base for efficient problem-solving.</p>
+        <p class="mt-auto text-gray-400">Eng Nasser Salah | Alpha University</p>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="slide" data-slide="2">
+        <div class="slide-content">
+            <div class="text-content">
+                <h2>A Brief History of Data Organization</h2>
+                <p>The need to structure data isn't new; it's the bedrock of computing.</p>
+                <ul>
+                    <li><strong>1950s–60s:</strong> Early languages like Fortran and Lisp introduced the first abstractions: lists, arrays, and stacks, moving beyond raw machine code.</li>
+                    <li><strong>1970s:</strong> The rise of operating systems and compilers demanded more sophisticated data handling. Hash tables and trees became essential for managing system resources and parsing code.</li>
+                    <li><strong>Today:</strong> From the massive graphs powering social networks to the tensors in AI models, efficient data structures are the invisible engine driving modern technology.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 3 -->
+    <div class="slide" data-slide="3">
+        <div class="slide-content">
+             <div class="text-content">
+                <h2>Why Data Structures Matter</h2>
+                <p>The choice of a data structure is one of the most critical decisions in software design.</p>
+                <ul>
+                    <li><strong>Performance:</strong> The right choice means the difference between an app that flies and one that crawls. Searching a billion items can take milliseconds (hash table) or minutes (linear array search).</li>
+                    <li><strong>Scalability:</strong> A system that works for 100 users might collapse under a million if its data structures aren't scalable.</li>
+                    <li><strong>Memory Management:</strong> Efficient structures prevent wasted resources, which is crucial in everything from mobile apps to large-scale cloud services.</li>
+                </ul>
+            </div>
+             <div class="visual-content">
+                <p class="text-xl text-center leading-relaxed">Analogy: You can search for a book in a library with a catalog system (efficient structure) in minutes, or search a messy room with books piled everywhere (poor structure) for hours.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 4 -->
+    <div class="slide" data-slide="4">
+        <h2>Arrays & Strings in the Wild</h2>
+        <p>They are the most fundamental building blocks, hidden in plain sight.</p>
+        <div class="grid grid-cols-2 gap-8 mt-8">
+            <div>
+                <h3 class="text-sky-400 text-2xl mb-2">Arrays</h3>
+                <ul>
+                    <li><strong>Image Processing:</strong> A digital image is a 2D array (matrix) of pixels, where each element holds a color value.</li>
+                    <li><strong>Gaming:</strong> Game boards, like in chess or tic-tac-toe, are 2D arrays. Physics simulations use arrays to track positions of objects.</li>
+                    <li><strong>Scientific Computing:</strong> Simulating weather patterns or complex fluid dynamics relies on multi-dimensional arrays.</li>
+                </ul>
+            </div>
+            <div>
+                <h3 class="text-sky-400 text-2xl mb-2">Strings</h3>
+                <ul>
+                    <li><strong>Natural Language Processing (NLP):</strong> Analyzing text for sentiment, translation, or spam detection starts with processing strings.</li>
+                    <li><strong>Databases:</strong> Indexing and searching for records based on names, addresses, or keywords is a core string operation.</li>
+                    <li><strong>Bioinformatics:</strong> DNA sequencing involves finding patterns (genes) within massive strings of genetic code (A, C, G, T).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 5 -->
+    <div class="slide" data-slide="5">
+        <h2>Section 2: Arrays Deep Dive</h2>
+        <div class="slide-content">
+            <div class="text-content">
+                <h2>What is an Array?</h2>
+                <p>An array is a collection of elements of the same type, stored in a single, contiguous block of memory.</p>
+                <ul>
+                    <li><strong>Fixed Size:</strong> The size of an array is determined when it's created and cannot be changed.</li>
+                    <li><strong>Indexed Access:</strong> Elements are accessed via an index (starting from 0). This access is extremely fast, taking constant time O(1).</li>
+                </ul>
+                <p class="mt-4">Think of it like a row of numbered lockers in a hallway. To get to locker #5, you go directly there; you don't need to check lockers #0 through #4.</p>
+            </div>
+            <div class="visual-content flex-col">
+                <p class="mb-4">A contiguous block of memory:</p>
+                <div class="memory-blocks">
+                    <div class="memory-block">A<span class="index">0</span></div>
+                    <div class="memory-block">B<span class="index">1</span></div>
+                    <div class="memory-block">C<span class="index">2</span></div>
+                    <div class="memory-block">D<span class="index">3</span></div>
+                    <div class="memory-block">E<span class="index">4</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 6 -->
+    <div class="slide" data-slide="6">
+        <h2>Types of Arrays</h2>
+        <div class="grid grid-cols-3 gap-8 h-full">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-sky-400">1D Arrays (Linear)</h3>
+                <p>A simple, linear list of elements.</p>
+                <div class="code-block text-sm">int scores[] = {98, 87, 92, 79, 85};</div>
+                <div class="memory-blocks mt-4 scale-75">
+                     <div class="memory-block">98<span class="index">0</span></div>
+                     <div class="memory-block">87<span class="index">1</span></div>
+                     <div class="memory-block">92<span class="index">2</span></div>
+                     <div class="memory-block">79<span class="index">3</span></div>
+                </div>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-sky-400">2D Arrays (Matrices)</h3>
+                <p>A "grid" or "table" with rows and columns.</p>
+                <div class="code-block text-sm">int matrix[2][3] = {{1,2,3}, {4,5,6}};</div>
+                 <div class="flex flex-col gap-1 mt-4 scale-75">
+                    <div class="memory-blocks">
+                        <div class="memory-block">1</div><div class="memory-block">2</div><div class="memory-block">3</div>
+                    </div>
+                     <div class="memory-blocks">
+                        <div class="memory-block">4</div><div class="memory-block">5</div><div class="memory-block">6</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <h3 class="text-xl text-sky-400">Higher-Dimensional</h3>
+                <p>Used for more complex data, like tensors in AI.</p>
+                <div class="code-block text-sm">float tensor[2][2][2] = ...;</div>
+                <p class="mt-4 text-center text-gray-400">(Harder to visualize, think of a cube of data points)</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 7 -->
+    <div class="slide" data-slide="7">
+        <h2>Common Array Operations</h2>
+        <div class="grid grid-cols-2 gap-8 items-center">
+            <div>
+                <ul>
+                    <li><strong>Traversal:</strong> Visiting each element once. O(n).</li>
+                    <li><strong>Search (Linear):</strong> Check each element one-by-one until a match is found. O(n).</li>
+                    <li><strong>Search (Binary):</strong> On a <strong>sorted</strong> array, repeatedly divide the search interval in half. Very fast! O(log n).</li>
+                    <li><strong>Insertion / Deletion:</strong> Adding or removing an element requires shifting all subsequent elements, which is slow. O(n).</li>
+                </ul>
+            </div>
+            <div class="visual-content flex-col gap-4">
+                <p>Inserting 'X' at index 2 requires shifting C, D, E:</p>
+                <div class="memory-blocks">
+                    <div class="memory-block">A</div> <div class="memory-block">B</div> <div class="memory-block bg-green-500/50">X</div> <div class="memory-block">C</div> <div class="memory-block">D</div> <div class="memory-block">E</div>
+                </div>
+                <p class="text-sm text-red-400">This "shift" operation is why insertions are expensive.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 8 -->
+    <div class="slide" data-slide="8">
+         <h2>Advantages vs. Limitations of Arrays</h2>
+         <div class="grid grid-cols-2 gap-8 mt-8 h-full">
+            <div class="bg-green-900/50 border border-green-500 p-8 rounded-xl">
+                <h3 class="text-2xl text-green-400 mb-4">Advantages ✓</h3>
+                <ul>
+                    <li><strong>Fast, Constant-Time Access:</strong> Reading an element at any index (`arr[i]`) is O(1), making arrays ideal for read-heavy tasks.</li>
+                    <li><strong>Memory Efficiency:</strong> No extra memory is used for pointers or links between elements, just the data itself.</li>
+                    <li><strong>Simplicity:</strong> Easy to understand and implement, widely supported in all programming languages.</li>
+                </ul>
+            </div>
+            <div class="bg-red-900/50 border border-red-500 p-8 rounded-xl">
+                <h3 class="text-2xl text-red-400 mb-4">Limitations ✗</h3>
+                <ul>
+                    <li><strong>Fixed Size:</strong> The inability to grow dynamically is a major drawback. You must know the size beforehand, leading to potential wasted space or overflow errors.</li>
+                    <li><strong>Expensive Insertions/Deletions:</strong> As seen before, adding or removing elements from the middle is an O(n) operation.</li>
+                     <li><strong>Homogeneous Elements:</strong> All elements must be of the same data type.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 9 -->
+    <div class="slide" data-slide="9">
+        <h2>Section 3: Strings Deep Dive</h2>
+        <div class="slide-content">
+            <div class="text-content">
+                <h2>What is a String?</h2>
+                <p>At its core, a string is simply a sequence of characters. In many languages, like C, it's implemented as an array of characters.</p>
+                <ul>
+                    <li><strong>Character Array:</strong> "Hello" is stored as `['H', 'e', 'l', 'l', 'o']`.</li>
+                    <li><strong>Null Terminator:</strong> In C/C++, a special character `\0` is added to the end to signify the string's conclusion. This is how functions know where the string ends.</li>
+                    <li><strong>Modern Abstractions:</strong> Most modern languages (Python, Java, JavaScript) treat strings as built-in objects with helpful methods, hiding the underlying array implementation.</li>
+                </ul>
+            </div>
+            <div class="visual-content flex-col">
+                <p>"CODE" in a C-style char array:</p>
+                <div class="memory-blocks">
+                    <div class="memory-block">C<span class="index">0</span></div>
+                    <div class="memory-block">O<span class="index">1</span></div>
+                    <div class="memory-block">D<span class="index">2</span></div>
+                    <div class="memory-block">E<span class="index">3</span></div>
+                    <div class="memory-block text-sky-400">\0<span class="index">4</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 10 -->
+    <div class="slide" data-slide="10">
+        <h2>Fundamental String Operations</h2>
+        <p>Most languages provide a rich set of built-in functions for string manipulation.</p>
+        <div class="grid grid-cols-2 gap-x-8 gap-y-6 mt-6">
+            <div class="bg-gray-800 p-4 rounded-lg flex flex-col justify-center">
+                <p><strong>Concatenation:</strong> Joining strings.</p>
+                <code class="code-block text-sm mt-2">"Data" + " " + "Structures" → "Data Structures"</code>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg flex flex-col justify-center">
+                <p><strong>Substring:</strong> Extracting a part.</p>
+                <code class="code-block text-sm mt-2">"Structures".substring(0, 4) → "Stru"</code>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg flex flex-col justify-center">
+                <p><strong>Search:</strong> Finding a pattern.</p>
+                <code class="code-block text-sm mt-2">"Hello World".indexOf("World") → 6</code>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg flex flex-col justify-center">
+                <p><strong>Comparison:</strong> Checking lexicographical order.</p>
+                <code class="code-block text-sm mt-2">"apple" < "banana" → true</code>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg flex flex-col justify-center">
+                <p><strong>Length:</strong> Getting the character count.</p>
+                <code class="code-block text-sm mt-2">"Hello".length → 5</code>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg flex flex-col justify-center">
+                <p><strong>Splitting:</strong> Dividing into a list.</p>
+                <code class="code-block text-sm mt-2">"a,b,c".split(',') → ['a', 'b', 'c']</code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 11 -->
+    <div class="slide" data-slide="11">
+        <h2>Advanced Applications of Strings</h2>
+        <p>String algorithms are a deep and critical field in computer science.</p>
+         <ul>
+            <li><strong>Search Engines:</strong> Use sophisticated pattern matching algorithms (like KMP or Boyer-Moore) to quickly find your search query in billions of documents.</li>
+            <li><strong>Compilers & Interpreters:</strong> Perform "lexical analysis" to tokenize source code, breaking it down into keywords, identifiers, and operators.</li>
+             <li><strong>Cybersecurity:</strong> Intrusion Detection Systems (IDS) scan network traffic for malicious string patterns (signatures) associated with known viruses or attacks.</li>
+            <li><strong>Data Compression:</strong> Algorithms like Huffman coding or Lempel-Ziv find repeated string patterns to represent data more efficiently, saving storage and bandwidth.</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 12 -->
+    <div class="slide" data-slide="12">
+        <h2>Section 4: Searching & Sorting</h2>
+        <div class="slide-content">
+            <div class="text-content">
+                <h2>Searching in Arrays</h2>
+                <p>Finding an element is a fundamental task.</p>
+                <ul>
+                    <li><strong>Linear Search:</strong> The simplest method. It sequentially checks each element from the beginning.
+                        <br><strong>Best Case:</strong> O(1) (element is first)
+                        <br><strong>Worst Case:</strong> O(n) (element is last or not present)
+                    </li>
+                    <li class="mt-4"><strong>Binary Search (Requires Sorted Array):</strong> A "divide and conquer" strategy. It compares the target value to the middle element. If they don't match, the half in which the target cannot lie is eliminated, and the search continues on the remaining half.
+                        <br><strong>Complexity:</strong> O(log n). Drastically faster for large datasets.
+                    </li>
+                </ul>
+            </div>
+            <div class="visual-content"> 
+                <p class="text-center">For 1 million items, Linear Search takes up to 1,000,000 comparisons. Binary Search takes at most 20.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 13 -->
+    <div class="slide" data-slide="13">
+        <h2>Introduction to Sorting (Part 1)</h2>
+        <div class="grid grid-cols-2 gap-8 items-center h-full">
+            <div>
+                <h3 class="text-xl text-sky-400">Bubble Sort - O(n²)</h3>
+                <p>The simplest sorting algorithm. It repeatedly steps through the list, compares adjacent elements, and swaps them if they are in the wrong order. The pass through the list is repeated until the list is sorted.</p>
+            </div>
+            <div class="visual-content">
+                <div class="sorting-viz" id="bubble-sort-viz"></div>
+                <button class="replay-button" id="replay-bubble">Replay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 14 -->
+    <div class="slide" data-slide="14">
+        <h2>Introduction to Sorting (Part 2)</h2>
+        <div class="grid grid-cols-2 gap-8 items-center h-full">
+            <div>
+                <h3 class="text-xl text-sky-400">Selection Sort - O(n²)</h3>
+                <p>Finds the smallest element in the unsorted portion of the array and swaps it with the first element of that portion. This process is repeated for the remaining unsorted part.</p>
+            </div>
+             <div class="visual-content">
+                <div class="sorting-viz" id="selection-sort-viz"></div>
+                <button class="replay-button" id="replay-selection">Replay</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 15 -->
+    <div class="slide" data-slide="15">
+        <h2>Introduction to Sorting (Part 3)</h2>
+        <div class="grid grid-cols-2 gap-8 items-center h-full">
+            <div>
+                <h3 class="text-xl text-sky-400">Insertion Sort - O(n²)</h3>
+                <p>Builds the final sorted array one item at a time. It iterates through the input elements and inserts each element into its correct position in the already sorted part of the array.</p>
+                <p class="text-sm mt-2 text-gray-400">Efficient for small datasets or data that is already substantially sorted. Best case: O(n).</p>
+            </div>
+            <div class="visual-content">
+                <div class="sorting-viz" id="insertion-sort-viz"></div>
+                <button class="replay-button" id="replay-insertion">Replay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 16 -->
+    <div class="slide" data-slide="16">
+        <h2>Complexity Analysis (Big-O Notation)</h2>
+        <div class="slide-content">
+            <div class="text-content">
+                <p>Big-O is a mathematical notation that describes the limiting behavior of a function when the argument tends towards a particular value or infinity. In CS, it describes how the runtime or memory usage of an algorithm grows as the input size (`n`) grows.</p>
+                <ul>
+                    <li><strong class="text-green-400">O(1) - Constant:</strong> Instant. e.g., Array lookup.</li>
+                    <li><strong class="text-yellow-400">O(log n) - Logarithmic:</strong> Excellent. Scales incredibly well. e.g., Binary Search.</li>
+                    <li><strong class="text-blue-400">O(n) - Linear:</strong> Good. Performance grows directly with input size. e.g., Linear Search.</li>
+                    <li><strong class="text-red-400">O(n²) - Quadratic:</strong> Poor. Becomes unusable for large datasets. e.g., Bubble/Selection Sort.</li>
+                </ul>
+            </div>
+            <div class="visual-content">
+                <!-- A simple representation of growth curves could go here -->
+                <p class="text-3xl text-center">For large 'n', an O(n²) algorithm is a performance disaster waiting to happen.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 17 -->
+    <div class="slide" data-slide="17">
+        <h2>Section 5: Interactive Learning</h2>
+        <div class="grid grid-cols-3 gap-6 h-full text-center">
+            <div class="bg-gray-800 p-6 rounded-xl flex flex-col items-center justify-center">
+                <h3 class="text-2xl text-sky-400 mb-4">Activity 1: Algorithm Race</h3>
+                <p>Divide into groups and "act out" the sorting algorithms. Use people or objects. This physical demonstration helps build intuition for why some are so much slower than others.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl flex flex-col items-center justify-center">
+                <h3 class="text-2xl text-sky-400 mb-4">Activity 2: Code Golf</h3>
+                <p>Challenge: Reverse a string or rotate an array in-place. The goal is to use the fewest characters of code possible. This encourages learning language-specific tricks and elegant solutions.</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl flex flex-col items-center justify-center">
+                <h3 class="text-2xl text-sky-400 mb-4">Activity 3: Debug Hunt</h3>
+                <p>Provide code snippets with common bugs (e.g., off-by-one errors, array index out of bounds). Teams compete to find, fix, and explain the bugs. Reinforces careful coding practices.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 18 -->
+     <div class="slide" data-slide="18">
+        <h2>Section 6: Case Studies</h2>
+        <div class="slide-content">
+            <div class="text-content">
+                <h2>Arrays in Real Systems</h2>
+                <ul>
+                    <li><strong>Operating Systems:</strong> Memory is managed in "pages," often tracked using arrays or bitmap arrays to know which blocks are free or allocated.</li>
+                    <li><strong>Databases:</strong> The core of a relational database table is like a giant array of records. Indexes, which make searches fast, are themselves complex data structures built on array-like principles.</li>
+                    <li><strong>GPU Programming:</strong> Graphics processing relies heavily on performing the same calculation on massive 2D/3D arrays of data in parallel, which is what makes modern graphics so fast.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 19 -->
+    <div class="slide" data-slide="19">
+        <h2>Strings in Real Systems</h2>
+        <div class="slide-content">
+             <div class="text-content">
+                <ul>
+                    <li><strong>Search Autocomplete:</strong> When you type in a search bar, the suggestions are generated by quickly searching a massive dictionary of terms, often using a specialized string data structure called a Trie.</li>
+                    <li><strong>Text Compression:</strong> When you send a message, services like WhatsApp use algorithms to find repeated string patterns and replace them with shorter codes, saving huge amounts of data.</li>
+                     <li><strong>Plagiarism Detection:</strong> Software like Turnitin works by breaking down documents into strings and using efficient algorithms to find overlapping sequences between submissions.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slide 20 -->
+    <div class="slide" data-slide="20">
+        <h2>Summary & Key Takeaways</h2>
+         <ul>
+            <li><strong>Foundational Layers:</strong> Arrays and Strings are the primitive building blocks upon which almost all other complex data structures are built.</li>
+            <li><strong>The Core Trade-off:</strong> Arrays offer incredibly fast indexed access (O(1)) but are rigid due to their fixed size and expensive insertions/deletions. This is a fundamental trade-off you'll see again and again.</li>
+            <li><strong>Efficiency Matters:</strong> Understanding Big-O notation is not just academic; it's critical for writing software that performs well at scale. The difference between O(log n) and O(n²) is the difference between a successful product and a failed one.</li>
+             <li><strong>Know Your Operations:</strong> Choosing the right structure depends entirely on what you need to do most often: read, write, insert, delete, or search.</li>
+        </ul>
+    </div>
+    
+    <!-- Slide 21 -->
+    <div class="slide" data-slide="21">
+        <div class="text-center w-full">
+            <h1 class="text-sky-400">Q&A and Discussion</h1>
+            <p class="text-2xl mt-8">Where do you see arrays and strings being used in your field of interest (AI, cybersecurity, gaming, web development, etc.)?</p>
+            <h3 class="mt-20">Coming Up Next...<br>Chapter 2: Stacks & Queues – The Flow of Data</h3>
+            <a href="chapter2.html" class="nav-button mt-8" style="display: inline-block;">Start Chapter 2</a>
+        </div>
+    </div>
+
+    <!-- Slide 22: Live Code Editor -->
+    <!-- Navigation Controls -->
+    <div class="controls">
+        <button id="prevBtn" class="nav-button">Previous</button>
+        <div class="progress-bar">
+            <div id="progress" class="progress"></div>
+        </div>
+        <button id="nextBtn" class="nav-button">Next</button>
+    </div>
+
+     <button id="theme-toggle" class="nav-button" style="position: fixed; top: 20px; right: 20px;">
+        Toggle Theme
+    </button>
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+
+        // --- Interactive Animation Code ---
+        const ANIMATION_SPEED_MS = 200;
+        const initialData = [30, 80, 40, 60, 90, 20, 50, 70];
+        let isAnimating = false;
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        function drawBars(container, array) {
+            container.innerHTML = '';
+            array.forEach(value => {
+                const bar = document.createElement('div');
+                bar.className = 'sort-bar';
+                bar.style.height = `${value}%`;
+                container.appendChild(bar);
+            });
+        }
+
+        async function animateBubbleSort(container) {
+            let array = initialData.slice();
+            drawBars(container, array);
+            await sleep(100);
+
+            const bars = container.getElementsByClassName('sort-bar');
+            for (let i = 0; i < array.length; i++) {
+                for (let j = 0; j < array.length - i - 1; j++) {
+                    if (!isAnimating) return;
+                    bars[j].classList.add('comparing');
+                    bars[j + 1].classList.add('comparing');
+                    await sleep(ANIMATION_SPEED_MS);
+
+                    if (array[j] > array[j + 1]) {
+                        [array[j], array[j + 1]] = [array[j + 1], array[j]];
+                        bars[j].style.height = `${array[j]}%`;
+                        bars[j + 1].style.height = `${array[j+1]}%`;
+                        bars[j].classList.add('swapping');
+                        bars[j+1].classList.add('swapping');
+                        await sleep(ANIMATION_SPEED_MS);
+                    }
+                    
+                    bars[j].classList.remove('comparing', 'swapping');
+                    bars[j + 1].classList.remove('comparing', 'swapping');
+                }
+                bars[array.length - 1 - i].classList.add('sorted');
+            }
+        }
+
+        async function animateSelectionSort(container) {
+            let array = initialData.slice();
+            drawBars(container, array);
+            await sleep(100);
+            
+            const bars = container.getElementsByClassName('sort-bar');
+            for (let i = 0; i < array.length; i++) {
+                let minIndex = i;
+                bars[i].classList.add('comparing');
+                for (let j = i + 1; j < array.length; j++) {
+                    if (!isAnimating) return;
+                    bars[j].classList.add('comparing');
+                    await sleep(ANIMATION_SPEED_MS);
+                    if (array[j] < array[minIndex]) {
+                        if(minIndex !== i) bars[minIndex].classList.remove('swapping');
+                        minIndex = j;
+                        bars[j].classList.add('swapping');
+                    }
+                     if (j !== minIndex) bars[j].classList.remove('comparing');
+                }
+                
+                await sleep(ANIMATION_SPEED_MS);
+                [array[i], array[minIndex]] = [array[minIndex], array[i]];
+                bars[i].style.height = `${array[i]}%`;
+                bars[minIndex].style.height = `${array[minIndex]}%`;
+                
+                bars[minIndex].classList.remove('swpping', 'comparing');
+                bars[i].classList.remove('comparing');
+                bars[i].classList.add('sorted');
+            }
+        }
+
+        async function animateInsertionSort(container) {
+            let array = initialData.slice();
+            drawBars(container, array);
+            await sleep(100);
+
+            const bars = container.getElementsByClassName('sort-bar');
+            bars[0].classList.add('sorted');
+
+            for (let i = 1; i < array.length; i++) {
+                if (!isAnimating) return;
+                let currentVal = array[i];
+                let j = i - 1;
+
+                bars[i].classList.add('swapping');
+                await sleep(ANIMATION_SPEED_MS * 2);
+
+                while (j >= 0 && array[j] > currentVal) {
+                    if (!isAnimating) return;
+                    array[j + 1] = array[j];
+                    bars[j+1].style.height = bars[j].style.height;
+                    bars[j+1].classList.add('sorted');
+                    bars[j].classList.add('swapping');
+                    j--;
+                    await sleep(ANIMATION_SPEED_MS);
+                }
+                array[j + 1] = currentVal;
+                bars[j+1].style.height = `${currentVal}%`;
+                
+                for(let k=0; k<=i; k++) bars[k].classList.add('sorted');
+                for(let k=0; k<array.length; k++) bars[k].classList.remove('swapping');
+                await sleep(ANIMATION_SPEED_MS);
+            }
+             for(let k=0; k<array.length; k++) bars[k].classList.add('sorted');
+        }
+
+        async function runAnimationForSlide(slideId) {
+             isAnimating = true;
+             switch (slideId) {
+                case 13:
+                    await animateBubbleSort(document.getElementById('bubble-sort-viz'));
+                    break;
+                case 14:
+                    await animateSelectionSort(document.getElementById('selection-sort-viz'));
+                    break;
+                case 15:
+                    await animateInsertionSort(document.getElementById('insertion-sort-viz'));
+                    break;
+            }
+            isAnimating = false;
+        }
+
+        document.getElementById('replay-bubble').addEventListener('click', () => runAnimationForSlide(13));
+        document.getElementById('replay-selection').addEventListener('click', () => runAnimationForSlide(14));
+        document.getElementById('replay-insertion').addEventListener('click', () => runAnimationForSlide(15));
+        
+        // --- Navigation Logic ---
+        function showSlide(index) {
+            isAnimating = false; // Stop any ongoing animation
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+
+            const currentSlideElement = slides[index];
+            const animatedItems = currentSlideElement.querySelectorAll('.animated-item');
+            animatedItems.forEach(item => {
+                item.style.animation = 'none';
+                item.offsetHeight; /* trigger reflow */
+                item.style.animation = null; 
+            });
+
+            updateControls();
+            updateProgress();
+
+            const slideId = parseInt(currentSlideElement.dataset.slide);
+
+            if([13, 14, 15].includes(slideId)) {
+                setTimeout(() => runAnimationForSlide(slideId), 500); // Delay to sync with slide transition
+            }
+        }
+
+        function updateControls() {
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+        }
+        
+        function updateProgress() {
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            progress.style.width = `${progressPercent}%`;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                nextBtn.click();
+            } else if (e.key === 'ArrowLeft') {
+                prevBtn.click();
+            }
+        });
+
+        showSlide(currentSlide);
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+        });
+    </script>
+
+</body>
+</html>
